@@ -68,7 +68,7 @@
             <label for="Priority" class="font-label text-label-md text-text-secondary">Priority</label>
             <select id="Priority" name="Priority" class="input">
                 <option value="">All Priorities</option>
-                @foreach (var p in Enum.GetValues<QueryPriority>().Reverse())
+                @foreach (var p in Enum.GetValues<QueryPriority>().OrderByDescending(p => p))
                 {
                     <option value="@p" selected="@(filter.Priority == p)">@p</option>
                 }

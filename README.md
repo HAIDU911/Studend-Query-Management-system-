@@ -80,6 +80,18 @@ address shown when the app starts (default `https://localhost:7141`; turn off *S
 verification* in Postman settings for the dev certificate). Run the collection with the Collection
 Runner — the first request signs in and Postman keeps the cookie.
 
+### Test evidence (Assignment 4 report)
+`Docs/Assignment-4-Report.md` lists the endpoints, the completed results table and the problems
+solved. The table was produced by running the exported collection against the running app:
+**29 requests, 92 assertions, 0 failures, average 64 ms** — raw exporter output in
+`Docs/postman-newman-run.json`. The per-request and Collection Runner screenshots still have to be
+taken in the Postman desktop app.
+
+## Building
+`dotnet build` works with the .NET 8 SDK or newer: the repo-local `global.json` pins 8.0.100 with
+`rollForward: latestMajor`. If only a newer runtime is installed, run the app with
+`DOTNET_ROLL_FORWARD=LatestMajor dotnet run`.
+
 ## Rebuilding the stylesheet (only if you edit views)
 ```bash
 cd SQMS
