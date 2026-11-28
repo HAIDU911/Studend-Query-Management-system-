@@ -1,0 +1,141 @@
+@model AdminQueriesViewModel
+@{
+    ViewData["Title"] = "All Queries";
+    var filter = Model.Filter;
+    var returnUrl = Context.Request.Path + Context.Request.QueryString;
+}
+
+<section class="animate-fade-up">
+    <h1 class="font-headline text-headline-md text-ink">All System Queries</h1>
+    <p class="font-body text-body-md text-text-secondary mt-xs">Filter across all university departments and reassign misrouted queries to the appropriate office.</p>
+</section>
+
+<section aria-label="Filter queries" class="panel p-lg animate-fade-up" style="animation-delay: 50ms;">
+    <form method="get" asp-action="Queries" data-autosubmit class="grid grid-cols-1 md:grid-cols-12 gap-md items-end">
+        <div class="md:col-span-4 flex flex-col gap-xs">
+            <label for="Search" class="font-label text-label-md text-text-secondary">Search</label>
+            <div class="relative flex items-center">
+                <span class="material-symbols-outlined text-[18px] text-text-secondary absolute left-md pointer-events-none" aria-hidden="true">search</span>
+                <input id="Search" name="Search" type="search" value="@filter.Search" placeholder="Reference ID, title, or student..." class="input pl-2xl" />
+            </div>
+        </div>
+        <div class="md:col-span-3 flex flex-col gap-xs">
+            <label for="DepartmentId" class="font-label text-label-md text-text-secondary">Department</label>
+            <select id="DepartmentId" name="DepartmentId" class="input">
+                <option value="">All Departments</option>
+                @foreach (var d in Model.Departments)
+                {
+                    <option value="@d.Value" selected="@(d.Value == filter.DepartmentId?.ToString())">@d.Text</option>
+                }
+            </select>
+        </div>
+        <div class="md:col-span-3 flex flex-col gap-xs">
+            <label for="Status" class="font-label text-label-md text-text-secondary">Status</label>
+            <select id="Status" name="Status" class="input">
+                <option value="">All Statuses</option>
+                @foreach (var s in Enum.GetValues<QueryStatus>())
+                {
+                    <option value="@s" selected="@(filter.Status == s)">@s.Label()</option>
+                }
+            </select>
+        </div>
+        <div class="md:col-span-2 flex justify-start md:justify-end">
+            <a asp-action="Queries" class="btn-ghost">Clear Filters</a>
+        </div>
+    </form>
+</section>
+
+<section aria-label="Queries" class="animate-fade-up" style="animation-delay: 100ms;">
+    <div class="panel overflow-hidden">
+        @if (Model.Queries.Items.Count == 0)
+        {
+            <div class="py-3xl px-xl text-center">
+                <div class="w-12 h-12 rounded-full bg-surface-subtle border border-border inline-flex items-center justify-center text-text-secondary mb-md">
+                    <span class="material-symbols-outlined text-[24px]" aria-hidden="true">filter_list_off</span>
+                </div>
+                <h2 class="font-title text-title-md text-ink">No queries match your filters</h2>
+                <p class="font-body text-body-md text-text-secondary mt-xs">Reset the search, department, or status filter to see every query.</p>
+                <div class="mt-lg"><a asp-action="Queries" class="btn-secondary">Clear Filters</a></div>
+            </div>
+        }
+        else
+        {
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead class="bg-surface-subtle border-b border-border">
+                        <tr>
+                            <th scope="col" class="th">Reference</th>
+                            <th scope="col" class="th">Query</th>
+                            <th scope="col" class="th">Department</th>
+                            <th scope="col" class="th">Student</th>
+                            <th scope="col" class="th">Status</th>
+                            <th scope="col" class="th">Submitted</th>
+                            <th scope="col" class="th text-right">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-border">
+                        @foreach (var q in Model.Queries.Items)
+                        {
+                            var values = System.Text.Json.JsonSerializer.Serialize(new { QueryId = q.Id, DepartmentId = Model.Departments.FirstOrDefault(d => d.Text == q.DepartmentName)?.Value ?? "", Reference = q.Reference });
+                            <tr class="hover:bg-surface-subtle transition-colors duration-state-change">
+                                <td class="td"><span class="font-mono text-mono-md whitespace-nowrap">@q.Reference</span></td>
+                                <td class="td max-w-[300px]">
+                                    <p class="font-label text-label-lg text-ink">@q.Title</p>
+                                    <p class="font-body text-body-sm text-text-secondary mt-xs">@q.CategoryName · <partial name="_PriorityBadge" model="q.Priority" /></p>
+                                </td>
+                                <td class="td whitespace-nowrap">@(q.DepartmentName ?? "Unrouted")</td>
+                                <td class="td whitespace-nowrap">
+                                    @q.StudentName
+                                    <p class="font-mono text-mono-sm text-text-secondary">@q.StudentRegNo</p>
+                                </td>
+                                <td class="td"><partial name="_StatusBadge" model="q.Status" /></td>
+                                <td class="td whitespace-nowrap">
+                                    @UiHelpers.FormatDate(q.CreatedOn)
+                                    <p class="font-body text-body-sm text-text-secondary">@UiHelpers.Relative(q.CreatedOn)</p>
+                                </td>
+                                <td class="td text-right whitespace-nowrap">
+                                    <button type="button" data-dialog-open="assign-dialog" data-values="@values" class="btn-ghost min-h-[36px]">
+                                        @(q.DepartmentName == null ? "Assign" : "Reassign")
+                                    </button>
+                                    @if (q.Status != QueryStatus.Closed)
+                                    {
+                                        <form asp-action="CloseQuery" method="post" class="inline">
+                                            <input type="hidden" name="id" value="@q.Id" />
+                                            <input type="hidden" name="returnUrl" value="@returnUrl" />
+                                            <button type="submit" class="btn-ghost min-h-[36px] text-text-secondary">Close</button>
+                                        </form>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+        <partial name="_Pager" model="@PagerModel.From(Model.Queries, "queries", p => Url.Action("Queries", new { filter.Search, filter.Status, filter.DepartmentId, Page = p })!)" />
+    </div>
+</section>
+
+<dialog id="assign-dialog" class="rounded-md w-[calc(100%-32px)] max-w-md backdrop:bg-ink/40 m-auto">
+    <form asp-action="Assign" method="post" class="bg-surface border border-border rounded-md shadow-lg p-xl space-y-lg">
+        <input type="hidden" name="QueryId" />
+        <input type="hidden" name="returnUrl" value="@returnUrl" />
+        <div>
+            <h2 class="font-title text-title-md text-ink">Assign / Reassign Department</h2>
+            <p class="font-body text-body-md text-text-secondary mt-xs">Move <span class="font-mono text-ink" data-bind="Reference"></span> to the office that should answer it. The previous staff assignment is cleared.</p>
+        </div>
+        <div class="flex flex-col gap-xs">
+            <label for="assign-dept" class="field-label">Target Department</label>
+            <select id="assign-dept" name="DepartmentId" class="input">
+                @foreach (var d in Model.Departments)
+                {
+                    <option value="@d.Value">@d.Text</option>
+                }
+            </select>
+        </div>
+        <div class="flex justify-end gap-md">
+            <button type="button" data-dialog-close class="btn-secondary">Cancel</button>
+            <button type="submit" class="btn-primary">Assign Query</button>
+        </div>
+    </form>
+</dialog>

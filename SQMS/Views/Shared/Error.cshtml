@@ -1,0 +1,36 @@
+@model ErrorViewModel
+@{
+    Layout = "_PublicLayout";
+    ViewData["Title"] = Model.Title;
+    var signedIn = User.Identity?.IsAuthenticated == true;
+    var icon = Model.Code switch { 403 => "gpp_maybe", 404 => "search_off", _ => "error_outline" };
+}
+<section class="w-full max-w-xl bg-surface border border-border rounded-md p-2xl text-center animate-fade-up">
+    <div class="w-14 h-14 rounded-full bg-surface-subtle border border-border inline-flex items-center justify-center text-primary mb-lg">
+        <span class="material-symbols-outlined text-[28px]" aria-hidden="true">@icon</span>
+    </div>
+    <p class="font-mono text-mono-md text-text-secondary">HTTP @Model.Code · @Model.Title</p>
+    <h1 class="font-headline text-headline-md text-ink mt-sm">@Model.Title</h1>
+    <p class="font-body text-body-md text-text-secondary mt-sm max-w-md mx-auto">@Model.Message</p>
+    @if (!string.IsNullOrEmpty(Model.IncidentId))
+    {
+        <p class="font-body text-body-sm text-text-secondary mt-md">Incident reference <span class="font-mono text-ink">@Model.IncidentId</span></p>
+    }
+    <div class="mt-xl">
+        @if (signedIn)
+        {
+            <a asp-controller="Home" asp-action="Index" class="btn-primary">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span>
+                <span>Back to my dashboard</span>
+            </a>
+        }
+        else
+        {
+            <a asp-controller="Account" asp-action="Login" class="btn-primary">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span>
+                <span>Go to sign in</span>
+            </a>
+        }
+    </div>
+    <p class="font-mono text-mono-sm text-text-secondary mt-xl">@UiHelpers.FormatDate(DateTime.UtcNow)</p>
+</section>

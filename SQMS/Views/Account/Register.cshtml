@@ -1,0 +1,86 @@
+@model RegisterViewModel
+@{
+    Layout = "_PublicLayout";
+    ViewData["Title"] = "Student registration";
+    ViewData["Align"] = "start";
+    var hasErrors = !ViewData.ModelState.IsValid;
+}
+@section HeaderRight {
+    <a asp-action="Login" class="font-label text-label-lg text-link hover:underline rounded px-sm py-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-link">Already registered? Sign in</a>
+}
+
+<section class="w-full max-w-xl bg-surface border border-border rounded-md p-xl sm:p-2xl space-y-xl animate-fade-up">
+    <div>
+        <h1 class="font-headline text-headline-md text-ink">Student Registration</h1>
+        <p class="font-body text-body-md text-text-secondary mt-xs">Register with your official university ID and email address.</p>
+    </div>
+
+    @if (hasErrors)
+    {
+        <div role="alert" class="alert-error">
+            <span class="material-symbols-outlined text-[18px] text-error mt-0.5" aria-hidden="true">error</span>
+            <div>
+                <p class="font-label text-label-lg">Registration could not be completed</p>
+                <p class="font-body text-body-sm mt-xs">Correct the highlighted fields below.</p>
+            </div>
+        </div>
+    }
+
+    <form asp-action="Register" method="post" novalidate class="space-y-lg">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-lg">
+            <div class="flex flex-col gap-xs">
+                <label asp-for="FullName" class="field-label">Full Name <span class="text-error">*</span></label>
+                <input asp-for="FullName" autocomplete="name" placeholder="Bilal Ahmed Khan" class="input" />
+                <partial name="_FieldError" model='"FullName"' />
+            </div>
+            <div class="flex flex-col gap-xs">
+                <label asp-for="RegistrationNo" class="field-label">Registration Number <span class="text-error">*</span></label>
+                <input asp-for="RegistrationNo" placeholder="2024-EE-042" class="input font-mono text-mono-md" />
+                <partial name="_FieldError" model='"RegistrationNo"' />
+            </div>
+        </div>
+
+        <div class="flex flex-col gap-xs">
+            <label asp-for="Email" class="field-label">University Email <span class="text-error">*</span></label>
+            <input asp-for="Email" type="email" autocomplete="email" placeholder="bilal.khan@@university.edu.pk" class="input" />
+            <span class="field-hint">Must end with <span class="font-mono text-ink">&#64;university.edu.pk</span>.</span>
+            <partial name="_FieldError" model='"Email"' />
+        </div>
+
+        <div>
+            <div class="flex flex-col gap-xs">
+                <label asp-for="Password" class="field-label">Password <span class="text-error">*</span></label>
+                <div class="relative flex items-center">
+                    <input asp-for="Password" type="password" autocomplete="new-password" placeholder="Create a strong password" class="input pr-2xl" />
+                    <button type="button" data-toggle-password="Password" aria-label="Show password"
+                            class="absolute right-xs inline-flex items-center justify-center min-h-[36px] min-w-[36px] rounded text-text-secondary hover:text-ink">
+                        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">visibility</span>
+                    </button>
+                </div>
+                <partial name="_FieldError" model='"Password"' />
+            </div>
+            <ul data-password-rules="Password" aria-label="Password requirements"
+                class="mt-sm grid grid-cols-1 sm:grid-cols-3 gap-xs bg-surface-subtle border border-border rounded p-md">
+                <li data-rule="length" class="flex items-center gap-xs font-body text-body-sm text-text-secondary transition-colors duration-state-change">
+                    <span class="material-symbols-outlined text-[16px]" aria-hidden="true">radio_button_unchecked</span><span>8+ characters</span>
+                </li>
+                <li data-rule="upper" class="flex items-center gap-xs font-body text-body-sm text-text-secondary transition-colors duration-state-change">
+                    <span class="material-symbols-outlined text-[16px]" aria-hidden="true">radio_button_unchecked</span><span>1 uppercase letter</span>
+                </li>
+                <li data-rule="number" class="flex items-center gap-xs font-body text-body-sm text-text-secondary transition-colors duration-state-change">
+                    <span class="material-symbols-outlined text-[16px]" aria-hidden="true">radio_button_unchecked</span><span>1 number</span>
+                </li>
+            </ul>
+        </div>
+
+        <div class="flex flex-col gap-xs">
+            <label asp-for="ConfirmPassword" class="field-label">Confirm Password <span class="text-error">*</span></label>
+            <input asp-for="ConfirmPassword" type="password" autocomplete="new-password" placeholder="Re-enter your password" class="input" />
+            <partial name="_FieldError" model='"ConfirmPassword"' />
+        </div>
+
+        <div class="pt-sm">
+            <button type="submit" class="btn-primary px-xl">Create Student Account</button>
+        </div>
+    </form>
+</section>

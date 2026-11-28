@@ -1,0 +1,30 @@
+@* Flash messages set by controllers through TempData["Success"] / TempData["Error"]. *@
+@{
+    var success = TempData["Success"] as string;
+    var error = TempData["Error"] as string;
+}
+@if (!string.IsNullOrEmpty(success) || !string.IsNullOrEmpty(error))
+{
+    <div class="fixed bottom-lg right-lg z-50 flex flex-col gap-sm w-[calc(100%-32px)] max-w-sm" aria-live="polite">
+        @if (!string.IsNullOrEmpty(success))
+        {
+            <div data-toast role="status" class="animate-toast-in flex items-start gap-sm rounded-md border border-success/40 bg-success-tint p-md shadow-lg">
+                <span class="material-symbols-outlined text-[20px] text-success mt-0.5" aria-hidden="true">check_circle</span>
+                <p class="flex-1 font-body text-body-md text-on-success-tint">@success</p>
+                <button type="button" data-toast-close aria-label="Dismiss" class="text-on-success-tint hover:opacity-70">
+                    <span class="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
+                </button>
+            </div>
+        }
+        @if (!string.IsNullOrEmpty(error))
+        {
+            <div data-toast role="alert" class="animate-toast-in flex items-start gap-sm rounded-md border border-error/40 bg-error-tint p-md shadow-lg">
+                <span class="material-symbols-outlined text-[20px] text-error mt-0.5" aria-hidden="true">error</span>
+                <p class="flex-1 font-body text-body-md text-on-error-tint">@error</p>
+                <button type="button" data-toast-close aria-label="Dismiss" class="text-on-error-tint hover:opacity-70">
+                    <span class="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
+                </button>
+            </div>
+        }
+    </div>
+}

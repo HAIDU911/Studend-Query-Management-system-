@@ -1,0 +1,37 @@
+@* The conversation: student messages, staff replies and (staff only) internal notes. *@
+@model QueryDetailsViewModel
+<ul data-thread data-scroll="true" class="space-y-lg">
+    @foreach (var message in Model.Messages)
+    {
+        var fromStudent = message.SenderRole == UserRole.Student;
+        <li class="flex gap-md @(fromStudent ? "" : "")">
+            <span class="shrink-0 w-9 h-9 rounded-full inline-flex items-center justify-center font-label text-label-md
+                         @(message.IsInternalNote ? "bg-accent-brass-tint text-on-accent-brass-tint" : fromStudent ? "bg-surface-subtle border border-border text-text-secondary" : "bg-primary-container text-on-primary-container")">
+                @UiHelpers.Initials(message.SenderName)
+            </span>
+            <div class="flex-1 min-w-0">
+                <div class="flex flex-wrap items-baseline gap-x-sm gap-y-xs">
+                    <span class="font-label text-label-lg text-ink">@message.SenderName</span>
+                    <span class="font-body text-body-sm text-text-secondary">@message.RoleLabel</span>
+                    <span class="font-body text-body-sm text-text-secondary">· @UiHelpers.FormatDate(message.CreatedOn)</span>
+                </div>
+                @if (message.IsInternalNote)
+                {
+                    <div class="mt-xs rounded-md border border-dashed border-accent-brass bg-accent-brass-tint p-md">
+                        <p class="inline-flex items-center gap-xs font-label text-label-md text-on-accent-brass-tint">
+                            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">lock</span>
+                            Internal note, hidden from student
+                        </p>
+                        <p class="font-body text-body-md text-on-accent-brass-tint mt-xs whitespace-pre-line">@message.Text</p>
+                    </div>
+                }
+                else
+                {
+                    <div class="mt-xs rounded-md border border-border @(fromStudent ? "bg-surface" : "bg-surface-subtle") p-md">
+                        <p class="font-body text-body-md text-ink whitespace-pre-line">@message.Text</p>
+                    </div>
+                }
+            </div>
+        </li>
+    }
+</ul>

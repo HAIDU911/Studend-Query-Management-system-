@@ -1,0 +1,114 @@
+@model StaffQueueViewModel
+@{
+    ViewData["Title"] = "Department Queue";
+    var filter = Model.Filter;
+}
+
+<section class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-lg animate-fade-up">
+    <div>
+        <h1 class="font-headline text-headline-md text-ink">@Model.DepartmentName Queue</h1>
+        <p class="font-body text-body-md text-text-secondary mt-xs">High-priority student requests are marked with a left crimson indicator for immediate triage.</p>
+    </div>
+    <span class="inline-flex items-center gap-sm self-start px-md py-sm rounded border border-priority-high/30 bg-priority-high-tint text-on-priority-high-tint font-label text-label-md">
+        <span class="w-2 h-2 rounded-full bg-priority-high" aria-hidden="true"></span>
+        @Model.HighPriorityActive High Priority Active
+    </span>
+</section>
+
+<section aria-label="Filter queue" class="panel p-lg animate-fade-up" style="animation-delay: 50ms;">
+    <form method="get" asp-action="Queue" data-autosubmit class="grid grid-cols-1 md:grid-cols-12 gap-md items-end">
+        <div class="md:col-span-5 flex flex-col gap-xs">
+            <label for="Search" class="font-label text-label-md text-text-secondary">Search</label>
+            <div class="relative flex items-center">
+                <span class="material-symbols-outlined text-[18px] text-text-secondary absolute left-md pointer-events-none" aria-hidden="true">search</span>
+                <input id="Search" name="Search" type="search" value="@filter.Search" placeholder="Reference ID, student name, or title..." class="input pl-2xl" />
+            </div>
+        </div>
+        <div class="md:col-span-3 flex flex-col gap-xs">
+            <label for="Status" class="font-label text-label-md text-text-secondary">Status</label>
+            <select id="Status" name="Status" class="input">
+                <option value="">All Statuses</option>
+                @foreach (var s in Enum.GetValues<QueryStatus>())
+                {
+                    <option value="@s" selected="@(filter.Status == s)">@s.Label()</option>
+                }
+            </select>
+        </div>
+        <div class="md:col-span-2 flex flex-col gap-xs">
+            <label for="Priority" class="font-label text-label-md text-text-secondary">Priority</label>
+            <select id="Priority" name="Priority" class="input">
+                <option value="">All Priorities</option>
+                @foreach (var p in Enum.GetValues<QueryPriority>().Reverse())
+                {
+                    <option value="@p" selected="@(filter.Priority == p)">@p</option>
+                }
+            </select>
+        </div>
+        <div class="md:col-span-2 flex justify-start md:justify-end">
+            <a asp-action="Queue" class="btn-ghost">Clear Filters</a>
+        </div>
+    </form>
+</section>
+
+<section aria-label="Queue" class="animate-fade-up" style="animation-delay: 100ms;">
+    <div class="panel overflow-hidden">
+        @if (Model.Queries.Items.Count == 0)
+        {
+            <div class="py-3xl px-xl text-center">
+                <div class="w-12 h-12 rounded-full bg-surface-subtle border border-border inline-flex items-center justify-center text-text-secondary mb-md">
+                    <span class="material-symbols-outlined text-[24px]" aria-hidden="true">filter_list_off</span>
+                </div>
+                <h2 class="font-title text-title-md text-ink">@(filter.IsActive ? "No queries match your filters" : "The queue is empty")</h2>
+                <p class="font-body text-body-md text-text-secondary mt-xs">
+                    @(filter.IsActive ? "Reset your status, priority, or search criteria to view the full queue." : "New queries for your department will appear here.")
+                </p>
+                @if (filter.IsActive)
+                {
+                    <div class="mt-lg"><a asp-action="Queue" class="btn-secondary">Clear Filters</a></div>
+                }
+            </div>
+        }
+        else
+        {
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead class="bg-surface-subtle border-b border-border">
+                        <tr>
+                            <th scope="col" class="th">Reference</th>
+                            <th scope="col" class="th">Query</th>
+                            <th scope="col" class="th">Student</th>
+                            <th scope="col" class="th">Priority</th>
+                            <th scope="col" class="th">Status</th>
+                            <th scope="col" class="th">Submitted</th>
+                            <th scope="col" class="th text-right">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-border">
+                        @foreach (var q in Model.Queries.Items)
+                        {
+                            <tr class="hover:bg-surface-subtle transition-colors duration-state-change">
+                                <td class="td @(q.Priority == QueryPriority.High && QueryRules.IsOpen(q.Status) ? "shadow-[inset_4px_0_0_0_#BA1A1A]" : "")"><span class="font-mono text-mono-md whitespace-nowrap">@q.Reference</span></td>
+                                <td class="td max-w-[320px]">
+                                    <a asp-action="Details" asp-route-id="@q.Id" class="font-label text-label-lg text-ink hover:text-link hover:underline">@q.Title</a>
+                                    <p class="font-body text-body-sm text-text-secondary mt-xs">@q.CategoryName</p>
+                                </td>
+                                <td class="td whitespace-nowrap">
+                                    @q.StudentName
+                                    <p class="font-mono text-mono-sm text-text-secondary">@q.StudentRegNo</p>
+                                </td>
+                                <td class="td"><partial name="_PriorityBadge" model="q.Priority" /></td>
+                                <td class="td"><partial name="_StatusBadge" model="q.Status" /></td>
+                                <td class="td whitespace-nowrap">
+                                    @UiHelpers.FormatDate(q.CreatedOn)
+                                    <p class="font-body text-body-sm text-text-secondary">@UiHelpers.Relative(q.CreatedOn)</p>
+                                </td>
+                                <td class="td text-right"><a asp-action="Details" asp-route-id="@q.Id" class="btn-ghost min-h-[36px]">Open</a></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+        <partial name="_Pager" model="@PagerModel.From(Model.Queries, "queries", p => Url.Action("Queue", new { filter.Search, filter.Status, filter.Priority, Page = p })!)" />
+    </div>
+</section>

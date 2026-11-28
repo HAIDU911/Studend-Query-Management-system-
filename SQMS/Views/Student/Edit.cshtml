@@ -1,0 +1,71 @@
+@model QueryFormViewModel
+@{
+    ViewData["Title"] = "Edit Query";
+    var hasErrors = !ViewData.ModelState.IsValid;
+}
+
+<div class="max-w-2xl mx-auto w-full space-y-xl">
+    <section class="animate-fade-up flex flex-col sm:flex-row sm:items-end sm:justify-between gap-md">
+        <div>
+            <nav aria-label="Breadcrumb" class="flex flex-wrap items-center gap-sm font-body text-body-sm text-text-secondary">
+                <a asp-action="Index" class="text-link hover:underline">My Queries</a>
+                <span aria-hidden="true">/</span>
+                <a asp-action="Details" asp-route-id="@Model.Id" class="text-link hover:underline font-mono">@Model.Reference</a>
+                <span aria-hidden="true">/</span>
+                <span>Edit</span>
+            </nav>
+            <h1 class="font-headline text-headline-md text-ink mt-sm">Edit Submitted Query</h1>
+        </div>
+        <button type="button" data-dialog-open="delete-dialog" class="btn-secondary text-error border-error/40 hover:bg-error-tint/50">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">delete</span>
+            <span>Delete Query</span>
+        </button>
+    </section>
+
+    <section class="panel p-xl sm:p-2xl animate-fade-up" style="animation-delay: 50ms;">
+        <form asp-action="Edit" asp-route-id="@Model.Id" method="post" novalidate class="space-y-lg">
+            <input type="hidden" asp-for="Id" />
+
+            <div class="flex items-center justify-between">
+                <span class="font-mono text-mono-md text-ink">@Model.Reference</span>
+                <span class="badge bg-primary-container text-on-primary-container">Submitted (Editable)</span>
+            </div>
+
+            @if (hasErrors)
+            {
+                <div role="alert" class="alert-error">
+                    <span class="material-symbols-outlined text-[18px] text-error mt-0.5" aria-hidden="true">error</span>
+                    <div>
+                        <p class="font-label text-label-lg">Changes were not saved</p>
+                        <p class="font-body text-body-sm mt-xs">Correct the highlighted fields and try again.</p>
+                    </div>
+                </div>
+            }
+
+            <partial name="_QueryForm" model="Model" />
+
+            <div class="flex items-center justify-end gap-md pt-md border-t border-border">
+                <a asp-action="Details" asp-route-id="@Model.Id" class="btn-secondary">Cancel</a>
+                <button type="submit" class="btn-primary">Save Changes</button>
+            </div>
+        </form>
+    </section>
+</div>
+
+<dialog id="delete-dialog" class="rounded-md w-[calc(100%-32px)] max-w-md backdrop:bg-ink/40 m-auto">
+    <div class="bg-surface border border-border rounded-md shadow-lg p-xl">
+        <div class="flex items-start gap-md">
+            <span class="w-10 h-10 shrink-0 rounded-full bg-error-tint text-error inline-flex items-center justify-center">
+                <span class="material-symbols-outlined text-[22px]" aria-hidden="true">warning</span>
+            </span>
+            <div>
+                <h2 class="font-title text-title-md text-ink">Delete Query @Model.Reference?</h2>
+                <p class="font-body text-body-md text-text-secondary mt-xs">This action permanently removes your submitted query from the registrar queue and cannot be undone.</p>
+            </div>
+        </div>
+        <form asp-action="Delete" asp-route-id="@Model.Id" method="post" class="mt-xl flex justify-end gap-md">
+            <button type="button" data-dialog-close class="btn-secondary">Cancel</button>
+            <button type="submit" class="btn-danger">Delete Query</button>
+        </form>
+    </div>
+</dialog>

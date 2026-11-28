@@ -1,0 +1,193 @@
+@model CatalogViewModel
+@{
+    ViewData["Title"] = "Departments & Categories";
+    string Json(object o) => System.Text.Json.JsonSerializer.Serialize(o);
+}
+
+<section class="animate-fade-up">
+    <h1 class="font-headline text-headline-md text-ink">Departments &amp; Categories</h1>
+    <p class="font-body text-body-md text-text-secondary mt-xs">Configure university offices and query routing categories. Items with active queries cannot be deleted.</p>
+</section>
+
+@* ---------------------------------------------------------------- Departments *@
+<section aria-label="Departments" class="panel overflow-hidden animate-fade-up" style="animation-delay: 50ms;">
+    <div class="px-lg py-md border-b border-border flex flex-col lg:flex-row lg:items-center lg:justify-between gap-md">
+        <h2 class="font-title text-title-md text-ink">Departments</h2>
+        <form asp-action="SaveDepartment" method="post" class="flex flex-col sm:flex-row gap-sm">
+            <input type="hidden" name="Id" value="0" />
+            <input name="Name" required maxlength="100" aria-label="Department name" placeholder="New department name" class="input sm:w-64" />
+            <input name="Code" required maxlength="10" aria-label="Department code" placeholder="Code" class="input sm:w-24 font-mono text-mono-md uppercase" />
+            <button type="submit" class="btn-primary">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span><span>Add</span>
+            </button>
+        </form>
+    </div>
+    <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+            <thead class="bg-surface-subtle border-b border-border">
+                <tr>
+                    <th scope="col" class="th">Department</th>
+                    <th scope="col" class="th">Code</th>
+                    <th scope="col" class="th">Staff</th>
+                    <th scope="col" class="th">Open Queries</th>
+                    <th scope="col" class="th text-right">Actions</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-border">
+                @foreach (var d in Model.Departments)
+                {
+                    <tr class="hover:bg-surface-subtle transition-colors duration-state-change">
+                        <td class="td">
+                            <p class="font-label text-label-lg text-ink">@d.Name</p>
+                            @if (!string.IsNullOrEmpty(d.Description))
+                            {
+                                <p class="font-body text-body-sm text-text-secondary mt-xs">@d.Description</p>
+                            }
+                        </td>
+                        <td class="td"><span class="font-mono text-mono-md text-text-secondary">@d.Code</span></td>
+                        <td class="td tabular-nums">@d.StaffCount</td>
+                        <td class="td tabular-nums">@d.OpenQueries</td>
+                        <td class="td text-right whitespace-nowrap">
+                            <button type="button" data-dialog-open="dept-edit-dialog" data-values="@Json(new { d.Id, d.Name, d.Code, Description = d.Description ?? "" })" class="btn-ghost min-h-[36px]">Edit</button>
+                            <button type="button" data-dialog-open="dept-delete-dialog" data-values="@Json(new { d.Id, d.Name })" class="btn-ghost min-h-[36px] text-error hover:bg-error-tint/50">Delete</button>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</section>
+
+@* ---------------------------------------------------------------- Categories *@
+<section aria-label="Categories" class="panel overflow-hidden animate-fade-up" style="animation-delay: 100ms;">
+    <div class="px-lg py-md border-b border-border flex flex-col lg:flex-row lg:items-center lg:justify-between gap-md">
+        <h2 class="font-title text-title-md text-ink">Query Categories</h2>
+        <form asp-action="SaveCategory" method="post" class="flex flex-col sm:flex-row gap-sm">
+            <input type="hidden" name="Id" value="0" />
+            <input name="Name" required maxlength="100" aria-label="Category name" placeholder="New category name" class="input sm:w-64" />
+            <select name="DefaultDepartmentId" aria-label="Default department" class="input sm:w-52">
+                <option value="">No default department</option>
+                @foreach (var option in Model.DepartmentOptions)
+                {
+                    <option value="@option.Value">@option.Text</option>
+                }
+            </select>
+            <button type="submit" class="btn-primary">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span><span>Add</span>
+            </button>
+        </form>
+    </div>
+    <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+            <thead class="bg-surface-subtle border-b border-border">
+                <tr>
+                    <th scope="col" class="th">Category</th>
+                    <th scope="col" class="th">Default Department</th>
+                    <th scope="col" class="th">Active Queries</th>
+                    <th scope="col" class="th text-right">Actions</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-border">
+                @foreach (var c in Model.Categories)
+                {
+                    <tr class="hover:bg-surface-subtle transition-colors duration-state-change">
+                        <td class="td font-label text-label-lg">@c.Name</td>
+                        <td class="td">@(c.DefaultDepartmentName ?? "—")</td>
+                        <td class="td tabular-nums">@c.ActiveQueries</td>
+                        <td class="td text-right whitespace-nowrap">
+                            <button type="button" data-dialog-open="cat-edit-dialog" data-values="@Json(new { c.Id, c.Name, DefaultDepartmentId = c.DefaultDepartmentId?.ToString() ?? "" })" class="btn-ghost min-h-[36px]">Edit</button>
+                            <button type="button" data-dialog-open="cat-delete-dialog" data-values="@Json(new { c.Id, c.Name })" class="btn-ghost min-h-[36px] text-error hover:bg-error-tint/50">Delete</button>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</section>
+
+@* ---------------------------------------------------------------- Dialogs *@
+<dialog id="dept-edit-dialog" class="rounded-md w-[calc(100%-32px)] max-w-md backdrop:bg-ink/40 m-auto">
+    <form asp-action="SaveDepartment" method="post" class="bg-surface border border-border rounded-md shadow-lg p-xl space-y-lg">
+        <input type="hidden" name="Id" />
+        <h2 class="font-title text-title-md text-ink">Edit department</h2>
+        <div class="flex flex-col gap-xs">
+            <label for="de-name" class="field-label">Name</label>
+            <input id="de-name" name="Name" required maxlength="100" class="input" />
+        </div>
+        <div class="flex flex-col gap-xs">
+            <label for="de-code" class="field-label">Code</label>
+            <input id="de-code" name="Code" required maxlength="10" class="input font-mono text-mono-md uppercase" />
+        </div>
+        <div class="flex flex-col gap-xs">
+            <label for="de-desc" class="field-label">Description</label>
+            <textarea id="de-desc" name="Description" rows="3" maxlength="300" class="input"></textarea>
+        </div>
+        <div class="flex justify-end gap-md">
+            <button type="button" data-dialog-close class="btn-secondary">Cancel</button>
+            <button type="submit" class="btn-primary">Save Changes</button>
+        </div>
+    </form>
+</dialog>
+
+<dialog id="dept-delete-dialog" class="rounded-md w-[calc(100%-32px)] max-w-md backdrop:bg-ink/40 m-auto">
+    <form asp-action="DeleteDepartment" method="post" class="bg-surface border border-border rounded-md shadow-lg p-xl">
+        <input type="hidden" name="Id" />
+        <div class="flex items-start gap-md">
+            <span class="w-10 h-10 shrink-0 rounded-full bg-error-tint text-error inline-flex items-center justify-center">
+                <span class="material-symbols-outlined text-[22px]" aria-hidden="true">warning</span>
+            </span>
+            <div>
+                <h2 class="font-title text-title-md text-ink">Delete <span data-bind="Name"></span>?</h2>
+                <p class="font-body text-body-md text-text-secondary mt-xs">This will permanently remove the department from SQMS. A department that is in use by queries, staff or categories cannot be deleted.</p>
+            </div>
+        </div>
+        <div class="mt-xl flex justify-end gap-md">
+            <button type="button" data-dialog-close class="btn-secondary">Cancel</button>
+            <button type="submit" class="btn-danger">Delete</button>
+        </div>
+    </form>
+</dialog>
+
+<dialog id="cat-edit-dialog" class="rounded-md w-[calc(100%-32px)] max-w-md backdrop:bg-ink/40 m-auto">
+    <form asp-action="SaveCategory" method="post" class="bg-surface border border-border rounded-md shadow-lg p-xl space-y-lg">
+        <input type="hidden" name="Id" />
+        <h2 class="font-title text-title-md text-ink">Edit category</h2>
+        <div class="flex flex-col gap-xs">
+            <label for="ce-name" class="field-label">Name</label>
+            <input id="ce-name" name="Name" required maxlength="100" class="input" />
+        </div>
+        <div class="flex flex-col gap-xs">
+            <label for="ce-dept" class="field-label">Default department</label>
+            <select id="ce-dept" name="DefaultDepartmentId" class="input">
+                <option value="">No default department</option>
+                @foreach (var option in Model.DepartmentOptions)
+                {
+                    <option value="@option.Value">@option.Text</option>
+                }
+            </select>
+        </div>
+        <div class="flex justify-end gap-md">
+            <button type="button" data-dialog-close class="btn-secondary">Cancel</button>
+            <button type="submit" class="btn-primary">Save Changes</button>
+        </div>
+    </form>
+</dialog>
+
+<dialog id="cat-delete-dialog" class="rounded-md w-[calc(100%-32px)] max-w-md backdrop:bg-ink/40 m-auto">
+    <form asp-action="DeleteCategory" method="post" class="bg-surface border border-border rounded-md shadow-lg p-xl">
+        <input type="hidden" name="Id" />
+        <div class="flex items-start gap-md">
+            <span class="w-10 h-10 shrink-0 rounded-full bg-error-tint text-error inline-flex items-center justify-center">
+                <span class="material-symbols-outlined text-[22px]" aria-hidden="true">warning</span>
+            </span>
+            <div>
+                <h2 class="font-title text-title-md text-ink">Delete <span data-bind="Name"></span>?</h2>
+                <p class="font-body text-body-md text-text-secondary mt-xs">This will permanently remove the category from SQMS. A category that existing queries use cannot be deleted.</p>
+            </div>
+        </div>
+        <div class="mt-xl flex justify-end gap-md">
+            <button type="button" data-dialog-close class="btn-secondary">Cancel</button>
+            <button type="submit" class="btn-danger">Delete</button>
+        </div>
+    </form>
+</dialog>

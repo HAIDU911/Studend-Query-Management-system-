@@ -1,0 +1,13 @@
+@model QueryPriority
+@if (Model == QueryPriority.Low)
+{
+    <span class="badge border border-border @Model.PriorityClass()">Low</span>
+}
+else if (Model == QueryPriority.Medium)
+{
+    <span class="badge @Model.PriorityClass()">Medium</span>
+}
+else
+{
+    <span class="badge @Model.PriorityClass()">High</span>
+}

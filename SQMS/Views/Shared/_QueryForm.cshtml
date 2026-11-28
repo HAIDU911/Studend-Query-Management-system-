@@ -1,0 +1,40 @@
+@* Fields shared by New Query and Edit Query. *@
+@model QueryFormViewModel
+<div class="flex flex-col gap-xs">
+    <label asp-for="Title" class="field-label">Query Title <span class="text-error">*</span></label>
+    <input asp-for="Title" maxlength="150" placeholder="e.g., Fee challan not generated for Fall 2026" class="input" />
+    <partial name="_FieldError" model='"Title"' />
+</div>
+
+<div class="flex flex-col gap-xs">
+    <label asp-for="CategoryId" class="field-label">Category <span class="text-error">*</span></label>
+    <select asp-for="CategoryId" asp-items="Model.Categories" class="input">
+        <option value="0">Select a category...</option>
+    </select>
+    <partial name="_FieldError" model='"CategoryId"' />
+</div>
+
+<fieldset class="flex flex-col gap-xs">
+    <legend class="field-label mb-xs">Priority</legend>
+    <div class="inline-flex self-start rounded border border-border bg-surface-subtle p-xs gap-xs" role="radiogroup">
+        @foreach (var priority in Enum.GetValues<QueryPriority>())
+        {
+            <label class="cursor-pointer">
+                <input type="radio" name="Priority" value="@priority" checked="@(Model.Priority == priority)" class="peer sr-only" />
+                <span class="inline-flex items-center justify-center min-w-[84px] px-md py-xs rounded font-label text-label-md text-text-secondary
+                             hover:text-ink peer-checked:bg-primary peer-checked:text-on-primary peer-focus-visible:ring-2 peer-focus-visible:ring-link transition-colors duration-state-change">@priority</span>
+            </label>
+        }
+    </div>
+    <span class="field-hint">Use High priority only when an exam, registration, or fee deadline falls within 48 hours.</span>
+    <partial name="_FieldError" model='"Priority"' />
+</fieldset>
+
+<div class="flex flex-col gap-xs">
+    <div class="flex items-center justify-between">
+        <label asp-for="Description" class="field-label">Description <span class="text-error">*</span></label>
+        <span data-counter-for="Description" data-max="600" class="font-body text-body-sm text-text-secondary tabular-nums">0 / 600</span>
+    </div>
+    <textarea asp-for="Description" rows="6" maxlength="600" placeholder="Include relevant course codes, challan IDs, or dates..." class="input"></textarea>
+    <partial name="_FieldError" model='"Description"' />
+</div>

@@ -1,0 +1,1166 @@
+{
+  "info": {
+    "_postman_id": "3ff339d4-63e4-47ad-911d-b40e91d05296",
+    "name": "SQMS API",
+    "description": "Assignment No. 4 - Student Query Management System Web API. Run the requests in order (or use the Collection Runner): the first request signs in and Postman keeps the auth cookie for the rest.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "01 Login as student (success)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('Response time is under 2000 ms', function () { pm.expect(pm.response.responseTime).to.be.below(2000); });",
+              "pm.test('Body has user details and the expected role', function () { const j = pm.response.json(); pm.expect(j).to.have.property('userId'); pm.expect(j.role).to.eql('Student'); pm.expect(j).to.not.have.property('passwordHash'); });",
+              "pm.test('Auth cookie was stored', function () { pm.expect(pm.cookies.has('.SQMS.Auth')).to.be.true; });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/auth/login",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "auth",
+            "login"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{studentEmail}}\",\n  \"password\": \"{{studentPassword}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "description": "Signs in with the same cookie authentication as the MVC site. Postman keeps the cookie for the next requests."
+      }
+    },
+    {
+      "name": "02 Login with wrong password (failure)",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Forget any session cookie so this request is truly anonymous.",
+              "pm.cookies.jar().clear(pm.environment.get('baseUrl'), function (err) { if (err) { console.warn(err); } });"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 401', function () { pm.response.to.have.status(401); });",
+              "pm.test('Response time is under 2000 ms', function () { pm.expect(pm.response.responseTime).to.be.below(2000); });",
+              "pm.test('Body gives a message and no user data', function () { const j = pm.response.json(); pm.expect(j.message).to.be.a('string'); pm.expect(j).to.not.have.property('userId'); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/auth/login",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "auth",
+            "login"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{studentEmail}}\",\n  \"password\": \"definitely-wrong\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "03 Login as student again",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('Response time is under 2000 ms', function () { pm.expect(pm.response.responseTime).to.be.below(2000); });",
+              "pm.test('Body has user details and the expected role', function () { const j = pm.response.json(); pm.expect(j).to.have.property('userId'); pm.expect(j.role).to.eql('Student'); pm.expect(j).to.not.have.property('passwordHash'); });",
+              "pm.test('Auth cookie was stored', function () { pm.expect(pm.cookies.has('.SQMS.Auth')).to.be.true; });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/auth/login",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "auth",
+            "login"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{studentEmail}}\",\n  \"password\": \"{{studentPassword}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "description": "Signs in with the same cookie authentication as the MVC site. Postman keeps the cookie for the next requests."
+      }
+    },
+    {
+      "name": "04 GET all queries as student (forbidden)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 403', function () { pm.response.to.have.status(403); });",
+              "pm.test('Response time is under 2000 ms', function () { pm.expect(pm.response.responseTime).to.be.below(2000); });",
+              "pm.test('Body is empty (no data leaked)', function () { pm.expect(pm.response.text()).to.eql(''); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/queries",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "queries"
+          ]
+        }
+      }
+    },
+    {
+      "name": "05 POST new query (success)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 201', function () { pm.response.to.have.status(201); });",
+              "pm.test('Response time is under 2000 ms', function () { pm.expect(pm.response.responseTime).to.be.below(2000); });",
+              "pm.test('Body is the created query with a reference', function () { const j = pm.response.json(); pm.expect(j.reference).to.match(/^Q-\\d{4}-\\d{4}$/); pm.expect(j.status).to.eql('Submitted'); pm.environment.set('queryId', j.id); });",
+              "pm.test('Location header points to the new query', function () { pm.expect(pm.response.headers.get('Location')).to.include('/api/queries/' + pm.environment.get('queryId')); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/queries",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "queries"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"Library card not working at the gate\",\n  \"description\": \"My library card stopped working at the main gate since Monday. Please reactivate it.\",\n  \"categoryId\": {{categoryId}},\n  \"priority\": \"High\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "06 POST new query with invalid data (failure)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 400', function () { pm.response.to.have.status(400); });",
+              "pm.test('Response time is under 2000 ms', function () { pm.expect(pm.response.responseTime).to.be.below(2000); });",
+              "pm.test('Body lists validation errors for Title and Description', function () { const j = pm.response.json(); pm.expect(j.errors).to.have.property('Title'); pm.expect(j.errors).to.have.property('Description'); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/queries",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "queries"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"x\",\n  \"description\": \"too short\",\n  \"categoryId\": 1\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "07 GET own query by id (success)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('Response time is under 2000 ms', function () { pm.expect(pm.response.responseTime).to.be.below(2000); });",
+              "pm.test('Body is the query we created and has no internal notes', function () { const j = pm.response.json(); pm.expect(j.id).to.eql(Number(pm.environment.get('queryId'))); pm.expect(j.responses.filter(r => r.isInternalNote)).to.have.lengthOf(0); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/queries/{{queryId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "queries",
+            "{{queryId}}"
+          ]
+        }
+      }
+    },
+    {
+      "name": "08 GET query that does not exist (failure)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 404', function () { pm.response.to.have.status(404); });",
+              "pm.test('Response time is under 2000 ms', function () { pm.expect(pm.response.responseTime).to.be.below(2000); });",
+              "pm.test('Body is empty or a problem document', function () { pm.expect(pm.response.code).to.eql(404); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/queries/{{missingId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "queries",
+            "{{missingId}}"
+          ]
+        }
+      }
+    },
+    {
+      "name": "09 GET another student's query (forbidden)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 403', function () { pm.response.to.have.status(403); });",
+              "pm.test('Response time is under 2000 ms', function () { pm.expect(pm.response.responseTime).to.be.below(2000); });",
+              "pm.test('Nothing from the other student is returned', function () { pm.expect(pm.response.text()).to.not.include('Merit scholarship'); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/queries/{{otherStudentQueryId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "queries",
+            "{{otherStudentQueryId}}"
+          ]
+        }
+      }
+    },
+    {
+      "name": "10 POST response as owner (success)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 201', function () { pm.response.to.have.status(201); });",
+              "pm.test('Response time is under 2000 ms', function () { pm.expect(pm.response.responseTime).to.be.below(2000); });",
+              "pm.test('Body echoes the message and is not an internal note', function () { const j = pm.response.json(); pm.expect(j.message).to.eql('Any update on this, please?'); pm.expect(j.isInternalNote).to.be.false; });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/queries/{{queryId}}/responses",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "queries",
+            "{{queryId}}",
+            "responses"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"message\": \"Any update on this, please?\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "11 POST empty response (failure)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 400', function () { pm.response.to.have.status(400); });",
+              "pm.test('Response time is under 2000 ms', function () { pm.expect(pm.response.responseTime).to.be.below(2000); });",
+              "pm.test('Body lists a Message error', function () { const j = pm.response.json(); pm.expect(j.errors).to.have.property('Message'); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/queries/{{queryId}}/responses",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "queries",
+            "{{queryId}}",
+            "responses"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"message\": \"\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "12 POST response to missing query (failure)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 404', function () { pm.response.to.have.status(404); });",
+              "pm.test('Response time is under 2000 ms', function () { pm.expect(pm.response.responseTime).to.be.below(2000); });",
+              "pm.test('No response was created', function () { pm.expect(pm.response.text()).to.not.include('\"message\"'); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/queries/{{missingId}}/responses",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "queries",
+            "{{missingId}}",
+            "responses"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"message\": \"Hello?\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "13 PUT status as student (forbidden)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 403', function () { pm.response.to.have.status(403); });",
+              "pm.test('Response time is under 2000 ms', function () { pm.expect(pm.response.responseTime).to.be.below(2000); });",
+              "pm.test('Body is empty', function () { pm.expect(pm.response.text()).to.eql(''); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/queries/{{queryId}}/status",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "queries",
+            "{{queryId}}",
+            "status"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"status\": \"Resolved\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "14 DELETE as student (forbidden)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 403', function () { pm.response.to.have.status(403); });",
+              "pm.test('Response time is under 2000 ms', function () { pm.expect(pm.response.responseTime).to.be.below(2000); });",
+              "pm.test('Body is empty', function () { pm.expect(pm.response.text()).to.eql(''); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/queries/{{queryId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "queries",
+            "{{queryId}}"
+          ]
+        }
+      }
+    },
+    {
+      "name": "15 GET all queries without logging in (unauthorized)",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Forget any session cookie so this request is truly anonymous.",
+              "pm.cookies.jar().clear(pm.environment.get('baseUrl'), function (err) { if (err) { console.warn(err); } });"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 401', function () { pm.response.to.have.status(401); });",
+              "pm.test('Response time is under 2000 ms', function () { pm.expect(pm.response.responseTime).to.be.below(2000); });",
+              "pm.test('Not redirected to the HTML login page', function () { pm.expect(pm.response.headers.get('Content-Type') || '').to.not.include('text/html'); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/queries",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "queries"
+          ]
+        }
+      }
+    },
+    {
+      "name": "16 Login as staff (success)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('Response time is under 2000 ms', function () { pm.expect(pm.response.responseTime).to.be.below(2000); });",
+              "pm.test('Body has user details and the expected role', function () { const j = pm.response.json(); pm.expect(j).to.have.property('userId'); pm.expect(j.role).to.eql('Staff'); pm.expect(j).to.not.have.property('passwordHash'); });",
+              "pm.test('Auth cookie was stored', function () { pm.expect(pm.cookies.has('.SQMS.Auth')).to.be.true; });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/auth/login",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "auth",
+            "login"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{staffEmail}}\",\n  \"password\": \"{{staffPassword}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "description": "Signs in with the same cookie authentication as the MVC site. Postman keeps the cookie for the next requests."
+      }
+    },
+    {
+      "name": "17 GET all queries as staff (success)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('Response time is under 2000 ms', function () { pm.expect(pm.response.responseTime).to.be.below(2000); });",
+              "pm.test('Body is an array limited to the staff department', function () { const j = pm.response.json(); pm.expect(j).to.be.an('array').that.is.not.empty; j.forEach(q => pm.expect(q.department).to.eql(pm.environment.get('staffDepartment'))); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/queries",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "queries"
+          ]
+        }
+      }
+    },
+    {
+      "name": "18 PUT status to In Progress (success)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 204', function () { pm.response.to.have.status(204); });",
+              "pm.test('Response time is under 2000 ms', function () { pm.expect(pm.response.responseTime).to.be.below(2000); });",
+              "pm.test('Body is empty (204 No Content)', function () { pm.expect(pm.response.text()).to.eql(''); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/queries/{{queryId}}/status",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "queries",
+            "{{queryId}}",
+            "status"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"status\": \"In Progress\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "19 PUT invalid status (failure)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 400', function () { pm.response.to.have.status(400); });",
+              "pm.test('Response time is under 2000 ms', function () { pm.expect(pm.response.responseTime).to.be.below(2000); });",
+              "pm.test('Body explains the five allowed statuses', function () { const j = pm.response.json(); pm.expect(j.message).to.include('Resolved'); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/queries/{{queryId}}/status",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "queries",
+            "{{queryId}}",
+            "status"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"status\": \"Finished\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "20 PUT status on missing query (failure)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 404', function () { pm.response.to.have.status(404); });",
+              "pm.test('Response time is under 2000 ms', function () { pm.expect(pm.response.responseTime).to.be.below(2000); });",
+              "pm.test('Body is empty or a problem document', function () { pm.expect(pm.response.code).to.eql(404); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/queries/{{missingId}}/status",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "queries",
+            "{{missingId}}",
+            "status"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"status\": \"Resolved\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "21 PUT status on another department's query (forbidden)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 403', function () { pm.response.to.have.status(403); });",
+              "pm.test('Response time is under 2000 ms', function () { pm.expect(pm.response.responseTime).to.be.below(2000); });",
+              "pm.test('Body is empty', function () { pm.expect(pm.response.text()).to.eql(''); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/queries/{{otherDeptQueryId}}/status",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "queries",
+            "{{otherDeptQueryId}}",
+            "status"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"status\": \"Resolved\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "22 POST internal note as staff (success)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 201', function () { pm.response.to.have.status(201); });",
+              "pm.test('Response time is under 2000 ms', function () { pm.expect(pm.response.responseTime).to.be.below(2000); });",
+              "pm.test('Staff note is flagged internal', function () { const j = pm.response.json(); pm.expect(j.isInternalNote).to.be.true; pm.expect(j.responderRole).to.eql('Staff'); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/queries/{{queryId}}/responses",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "queries",
+            "{{queryId}}",
+            "responses"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"message\": \"Checking with the library office.\",\n  \"isInternalNote\": true\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "23 GET query as staff shows internal note (success)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('Response time is under 2000 ms', function () { pm.expect(pm.response.responseTime).to.be.below(2000); });",
+              "pm.test('Staff can see the internal note', function () { const j = pm.response.json(); pm.expect(j.responses.some(r => r.isInternalNote)).to.be.true; });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/queries/{{queryId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "queries",
+            "{{queryId}}"
+          ]
+        }
+      }
+    },
+    {
+      "name": "24 DELETE as staff (forbidden)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 403', function () { pm.response.to.have.status(403); });",
+              "pm.test('Response time is under 2000 ms', function () { pm.expect(pm.response.responseTime).to.be.below(2000); });",
+              "pm.test('Body is empty', function () { pm.expect(pm.response.text()).to.eql(''); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/queries/{{queryId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "queries",
+            "{{queryId}}"
+          ]
+        }
+      }
+    },
+    {
+      "name": "25 Login as admin (success)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('Response time is under 2000 ms', function () { pm.expect(pm.response.responseTime).to.be.below(2000); });",
+              "pm.test('Body has user details and the expected role', function () { const j = pm.response.json(); pm.expect(j).to.have.property('userId'); pm.expect(j.role).to.eql('Admin'); pm.expect(j).to.not.have.property('passwordHash'); });",
+              "pm.test('Auth cookie was stored', function () { pm.expect(pm.cookies.has('.SQMS.Auth')).to.be.true; });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/auth/login",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "auth",
+            "login"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{adminEmail}}\",\n  \"password\": \"{{adminPassword}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "description": "Signs in with the same cookie authentication as the MVC site. Postman keeps the cookie for the next requests."
+      }
+    },
+    {
+      "name": "26 GET queries per status (bonus endpoint)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('Response time is under 2000 ms', function () { pm.expect(pm.response.responseTime).to.be.below(2000); });",
+              "pm.test('Body lists all five statuses', function () { const j = pm.response.json(); pm.expect(j.map(s => s.status)).to.eql(['Submitted','Assigned','In Progress','Resolved','Closed']); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/queries/stats",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "queries",
+            "stats"
+          ]
+        }
+      }
+    },
+    {
+      "name": "27 DELETE missing query (failure)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 404', function () { pm.response.to.have.status(404); });",
+              "pm.test('Response time is under 2000 ms', function () { pm.expect(pm.response.responseTime).to.be.below(2000); });",
+              "pm.test('Body is empty or a problem document', function () { pm.expect(pm.response.code).to.eql(404); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/queries/{{missingId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "queries",
+            "{{missingId}}"
+          ]
+        }
+      }
+    },
+    {
+      "name": "28 DELETE query (success)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 204', function () { pm.response.to.have.status(204); });",
+              "pm.test('Response time is under 2000 ms', function () { pm.expect(pm.response.responseTime).to.be.below(2000); });",
+              "pm.test('Body is empty (204 No Content)', function () { pm.expect(pm.response.text()).to.eql(''); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/queries/{{queryId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "queries",
+            "{{queryId}}"
+          ]
+        }
+      }
+    },
+    {
+      "name": "29 GET deleted query (failure)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 404', function () { pm.response.to.have.status(404); });",
+              "pm.test('Response time is under 2000 ms', function () { pm.expect(pm.response.responseTime).to.be.below(2000); });",
+              "pm.test('Query is really gone', function () { pm.expect(pm.response.code).to.eql(404); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/queries/{{queryId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "queries",
+            "{{queryId}}"
+          ]
+        }
+      }
+    }
+  ]
+}

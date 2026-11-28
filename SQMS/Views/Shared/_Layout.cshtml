@@ -1,0 +1,142 @@
+@{
+    // One layout for all three roles. The menu, the landing page and the sub-label under the
+    // user's name change with the role (Assignment 3, section 7).
+    var role = User.GetRole();
+    var controller = (string?)ViewContext.RouteData.Values["controller"] ?? "";
+    var action = (string?)ViewContext.RouteData.Values["action"] ?? "";
+
+    var menu = new List<(string Label, string Controller, string Action, string[] ActiveActions)>();
+    string roleLabel;
+    string subLabel;
+    string navAria;
+
+    switch (role)
+    {
+        case UserRole.Student:
+            roleLabel = "Student";
+            subLabel = User.GetRegistrationNo() ?? "";
+            navAria = "Student navigation";
+            menu.Add(("My Queries", "Student", "Index", new[] { "Index", "Details", "Edit" }));
+            menu.Add(("New Query", "Student", "Create", new[] { "Create" }));
+            break;
+        case UserRole.Staff:
+            roleLabel = "Staff";
+            subLabel = User.GetDepartmentName() ?? "";
+            navAria = "Staff navigation";
+            menu.Add(("Home", "Staff", "Index", new[] { "Index" }));
+            menu.Add(("Department Queue", "Staff", "Queue", new[] { "Queue", "Details" }));
+            break;
+        default:
+            roleLabel = "Admin";
+            subLabel = "Administrator";
+            navAria = "Admin navigation";
+            menu.Add(("Dashboard", "Admin", "Dashboard", new[] { "Dashboard" }));
+            menu.Add(("All Queries", "Admin", "Queries", new[] { "Queries" }));
+            menu.Add(("Users", "Admin", "Users", new[] { "Users", "SaveUser" }));
+            menu.Add(("Departments & Categories", "Admin", "Departments", new[] { "Departments" }));
+            break;
+    }
+
+    bool IsActive((string Label, string Controller, string Action, string[] ActiveActions) item) =>
+        string.Equals(item.Controller, controller, StringComparison.OrdinalIgnoreCase) &&
+        item.ActiveActions.Contains(action, StringComparer.OrdinalIgnoreCase);
+
+    var title = ViewData["Title"] as string;
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@(string.IsNullOrEmpty(title) ? "SQMS" : title + " — SQMS")</title>
+    <link rel="preload" href="~/fonts/material-symbols-outlined-latin-300-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+<div class="min-h-screen flex flex-col">
+    <header class="sticky top-0 z-30 bg-surface border-b border-border">
+        <div class="max-w-[1200px] mx-auto px-lg sm:px-xl h-[64px] flex items-center justify-between gap-lg">
+            <div class="flex items-center gap-2xl h-full">
+                <a asp-controller="Home" asp-action="Index" class="flex items-center gap-sm rounded px-xs py-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-link">
+                    <span class="font-headline text-title-lg text-primary tracking-tight">SQMS</span>
+                    <span class="hidden sm:inline-block font-label text-label-md text-text-secondary border-l border-border pl-sm">Registrar Portal</span>
+                </a>
+                <nav aria-label="@navAria" class="hidden md:flex items-center gap-xl h-full">
+                    @foreach (var item in menu)
+                    {
+                        var active = IsActive(item);
+                        <a asp-controller="@item.Controller" asp-action="@item.Action"
+                           class="nav-link @(active ? "nav-link-active" : "")"
+                           aria-current="@(active ? "page" : null)">@item.Label</a>
+                    }
+                </nav>
+            </div>
+
+            <div class="flex items-center gap-md">
+                <div class="relative">
+                    <button type="button" id="user-menu-btn" aria-expanded="false" aria-haspopup="true"
+                            class="inline-flex items-center gap-sm min-h-[40px] px-sm py-xs rounded hover:bg-surface-subtle transition-colors duration-state-change">
+                        <span class="w-8 h-8 rounded-full bg-primary-container text-on-primary-container font-label text-label-md inline-flex items-center justify-center">@UiHelpers.Initials(User.GetFullName())</span>
+                        <span class="hidden sm:flex flex-col items-start text-left">
+                            <span class="font-label text-label-lg text-ink leading-none">@User.GetFullName()</span>
+                            @if (role == UserRole.Student)
+                            {
+                                <span class="font-mono text-mono-sm text-text-secondary mt-xs leading-none">@subLabel</span>
+                            }
+                            else
+                            {
+                                <span class="font-body text-body-sm text-text-secondary mt-xs leading-none">@subLabel</span>
+                            }
+                        </span>
+                        <span class="hidden md:inline-flex items-center px-sm py-xs rounded bg-surface-subtle border border-border font-label text-label-md text-text-secondary">@roleLabel</span>
+                        <span id="user-menu-chevron" class="material-symbols-outlined text-[18px] text-text-secondary transition-transform duration-state-change" aria-hidden="true">expand_more</span>
+                    </button>
+                    <div id="user-menu-dropdown" role="menu" class="hidden absolute right-0 mt-xs w-56 rounded-md bg-surface border border-border shadow-lg py-xs z-40">
+                        <div class="px-lg py-sm border-b border-border sm:hidden">
+                            <p class="font-label text-label-lg text-ink">@User.GetFullName()</p>
+                            <p class="font-body text-body-sm text-text-secondary">@subLabel</p>
+                        </div>
+                        <form asp-controller="Account" asp-action="Logout" method="post">
+                            <button type="submit" role="menuitem"
+                                    class="w-full flex items-center gap-sm px-lg py-sm font-body text-body-md text-error hover:bg-error-tint/50 transition-colors duration-state-change">
+                                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">logout</span>
+                                <span>Log out</span>
+                            </button>
+                        </form>
+                    </div>
+                </div>
+                <button type="button" id="mobile-menu-toggle" aria-expanded="false" aria-label="Toggle navigation menu"
+                        class="md:hidden inline-flex items-center justify-center min-h-[40px] min-w-[40px] rounded text-text-secondary hover:bg-surface-subtle hover:text-ink">
+                    <span class="material-symbols-outlined text-[22px]" aria-hidden="true">menu</span>
+                </button>
+            </div>
+        </div>
+
+        <div id="mobile-nav-drawer" class="hidden md:hidden border-t border-border bg-surface px-lg py-md space-y-xs">
+            @foreach (var item in menu)
+            {
+                var active = IsActive(item);
+                <a asp-controller="@item.Controller" asp-action="@item.Action"
+                   class="block px-md py-sm rounded font-label text-label-lg @(active ? "bg-primary-container text-on-primary-container" : "text-ink hover:bg-surface-subtle")"
+                   aria-current="@(active ? "page" : null)">@item.Label</a>
+            }
+        </div>
+    </header>
+
+    <main class="flex-1 max-w-[1200px] w-full mx-auto px-lg sm:px-xl py-2xl space-y-xl">
+        @RenderBody()
+    </main>
+
+    <footer class="bg-surface border-t border-border">
+        <div class="max-w-[1200px] mx-auto px-lg sm:px-xl py-lg flex flex-col sm:flex-row sm:items-center sm:justify-between gap-sm">
+            <p class="font-body text-body-sm text-text-secondary">Student Query Management System (SQMS) · Office of the University Registrar</p>
+            <p class="font-mono text-mono-sm text-text-secondary">Academic Session 2026–2027</p>
+        </div>
+    </footer>
+</div>
+
+<partial name="_Toasts" />
+<script src="~/js/site.js" asp-append-version="true"></script>
+@await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

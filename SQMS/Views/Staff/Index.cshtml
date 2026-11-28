@@ -1,0 +1,86 @@
+@model StaffHomeViewModel
+@{
+    ViewData["Title"] = "Staff Home";
+    var hour = DateTime.UtcNow.AddHours(5).Hour;   // university time (UTC+5)
+    var greeting = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
+}
+
+<section class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-lg animate-fade-up">
+    <div>
+        <h1 class="font-headline text-headline-md text-ink">@greeting, @Model.StaffName</h1>
+        <p class="font-body text-body-md text-text-secondary mt-xs">@Model.DepartmentName · Here is what requires attention in your department today.</p>
+    </div>
+    <a asp-action="Queue" class="btn-primary">
+        <span>Open Department Queue</span>
+        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_forward</span>
+    </a>
+</section>
+
+<section aria-label="Department summary" class="grid grid-cols-1 md:grid-cols-3 gap-lg animate-fade-up" style="animation-delay: 50ms;">
+    <div class="panel p-lg border-l-4 border-l-primary">
+        <div class="flex items-center justify-between">
+            <p class="font-label text-label-md text-text-secondary uppercase tracking-wider">Open queries in your department</p>
+            <span class="material-symbols-outlined text-[20px] text-primary" aria-hidden="true">inbox</span>
+        </div>
+        <p class="font-display text-display-sm text-ink tabular-nums mt-sm">@Model.OpenInDepartment</p>
+        <p class="font-body text-body-sm text-text-secondary mt-xs">+@Model.NewLast24Hours in the last 24 hours · @Model.OpenHighPriority High priority</p>
+    </div>
+    <div class="panel p-lg">
+        <div class="flex items-center justify-between">
+            <p class="font-label text-label-md text-text-secondary uppercase tracking-wider">Assigned to you</p>
+            <span class="material-symbols-outlined text-[20px] text-primary" aria-hidden="true">assignment_ind</span>
+        </div>
+        <p class="font-display text-display-sm text-ink tabular-nums mt-sm">@Model.AssignedToMe</p>
+        <p class="font-body text-body-sm text-text-secondary mt-xs">@Model.ResolvedTodayByMe resolved today · @Model.AwaitingMyAction awaiting action</p>
+    </div>
+    <div class="panel p-lg">
+        <div class="flex items-center justify-between">
+            <p class="font-label text-label-md text-text-secondary uppercase tracking-wider">Median first response</p>
+            <span class="material-symbols-outlined text-[20px] text-primary" aria-hidden="true">schedule</span>
+        </div>
+        <p class="font-display text-display-sm text-ink tabular-nums mt-sm">@Model.MedianFirstResponse</p>
+        <p class="font-body text-body-sm text-text-secondary mt-xs">Time from submission to the first staff reply</p>
+    </div>
+</section>
+
+<section aria-label="Priority queries" class="panel overflow-hidden animate-fade-up" style="animation-delay: 100ms;">
+    <div class="px-lg py-md border-b border-border flex items-center justify-between">
+        <h2 class="font-title text-title-md text-ink">Priority &amp; Recent Department Queries</h2>
+        <a asp-action="Queue" class="font-label text-label-md text-link hover:underline">View all</a>
+    </div>
+    @if (Model.Recent.Count == 0)
+    {
+        <div class="py-3xl px-xl text-center">
+            <div class="w-12 h-12 rounded-full bg-surface-subtle border border-border inline-flex items-center justify-center text-text-secondary mb-md">
+                <span class="material-symbols-outlined text-[24px]" aria-hidden="true">task_alt</span>
+            </div>
+            <h3 class="font-title text-title-md text-ink">Nothing is waiting</h3>
+            <p class="font-body text-body-md text-text-secondary mt-xs">Your department has no open queries right now.</p>
+        </div>
+    }
+    else
+    {
+        <ul class="divide-y divide-border">
+            @foreach (var q in Model.Recent)
+            {
+                <li class="px-lg py-md flex flex-col sm:flex-row sm:items-center sm:justify-between gap-md hover:bg-surface-subtle transition-colors duration-state-change">
+                    <div class="min-w-0">
+                        <div class="flex flex-wrap items-center gap-sm">
+                            <span class="font-mono text-mono-md text-text-secondary">@q.Reference</span>
+                            <partial name="_PriorityBadge" model="q.Priority" />
+                            <partial name="_StatusBadge" model="q.Status" />
+                        </div>
+                        <p class="font-label text-label-lg text-ink mt-xs">@q.Title</p>
+                        <p class="font-body text-body-sm text-text-secondary mt-xs">
+                            @q.StudentName (<span class="font-mono">@q.StudentRegNo</span>) · @UiHelpers.FormatDate(q.CreatedOn) (@UiHelpers.Relative(q.CreatedOn))
+                        </p>
+                    </div>
+                    <a asp-action="Details" asp-route-id="@q.Id" class="btn-secondary shrink-0">
+                        <span>Review Query</span>
+                        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">chevron_right</span>
+                    </a>
+                </li>
+            }
+        </ul>
+    }
+</section>

@@ -1,0 +1,121 @@
+@model QueryDetailsViewModel
+@{
+    ViewData["Title"] = Model.Reference;
+    var canChangeStatus = Model.StatusOptions.Count > 0 && Model.Status != QueryStatus.Closed;
+    // Staff may not set "Closed"; if the query is already in a state outside their list, show it first.
+    var currentInList = Model.StatusOptions.Any(o => o.Value == Model.Status.ToString());
+}
+
+<section class="animate-fade-up">
+    <nav aria-label="Breadcrumb" class="flex items-center gap-sm font-body text-body-sm text-text-secondary">
+        <a asp-action="Queue" class="text-link hover:underline">Department Queue</a>
+        <span aria-hidden="true">/</span>
+        <span class="font-mono text-ink">@Model.Reference</span>
+    </nav>
+    <div class="flex flex-wrap items-center gap-sm mt-sm">
+        <partial name="_PriorityBadge" model="Model.Priority" />
+        <partial name="_StatusBadge" model="Model.Status" />
+    </div>
+    <h1 class="font-headline text-headline-md text-ink mt-xs">@Model.Title</h1>
+</section>
+
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-xl items-start">
+    <section aria-label="Conversation" class="lg:col-span-8 panel animate-fade-up" style="animation-delay: 50ms;">
+        <div class="px-lg sm:px-xl py-md border-b border-border flex items-center justify-between">
+            <h2 class="font-title text-title-md text-ink">Conversation &amp; Internal Notes</h2>
+            <span class="font-body text-body-sm text-text-secondary">@Model.Messages.Count @(Model.Messages.Count == 1 ? "entry" : "entries")</span>
+        </div>
+        <div class="p-lg sm:p-xl">
+            <partial name="_Thread" model="Model" />
+        </div>
+
+        <div id="reply" class="px-lg sm:px-xl py-lg border-t border-border bg-surface-subtle rounded-b-md">
+            @if (Model.CanReply)
+            {
+                <form asp-action="Reply" method="post" data-composer class="space-y-md rounded-md border border-transparent">
+                    <input type="hidden" name="QueryId" value="@Model.Id" />
+                    <div class="inline-flex rounded border border-border bg-surface p-xs gap-xs" role="radiogroup" aria-label="Message type">
+                        <label class="cursor-pointer">
+                            <input type="radio" name="IsInternalNote" value="false" checked class="peer sr-only" />
+                            <span class="inline-flex items-center gap-xs px-md py-xs rounded font-label text-label-md text-text-secondary peer-checked:bg-primary peer-checked:text-on-primary peer-focus-visible:ring-2 peer-focus-visible:ring-link">
+                                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">reply</span>Reply to student
+                            </span>
+                        </label>
+                        <label class="cursor-pointer">
+                            <input type="radio" name="IsInternalNote" value="true" class="peer sr-only" />
+                            <span class="inline-flex items-center gap-xs px-md py-xs rounded font-label text-label-md text-text-secondary peer-checked:bg-accent-brass peer-checked:text-on-accent-brass peer-focus-visible:ring-2 peer-focus-visible:ring-link">
+                                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">lock</span>Internal note
+                            </span>
+                        </label>
+                    </div>
+                    <p data-composer-hint class="hidden font-body text-body-sm text-on-accent-brass-tint">Only staff and administrators can read internal notes. The student never sees them.</p>
+                    <textarea name="Message" rows="4" maxlength="2000" required aria-label="Message" class="input"></textarea>
+                    <div class="flex justify-end">
+                        <button type="submit" data-composer-submit class="btn-primary">Send Reply</button>
+                    </div>
+                </form>
+            }
+            else
+            {
+                <div class="flex items-start gap-md">
+                    <span class="material-symbols-outlined text-[22px] text-text-secondary mt-0.5" aria-hidden="true">lock</span>
+                    <div>
+                        <p class="font-label text-label-lg text-ink">This query is closed</p>
+                        <p class="font-body text-body-md text-text-secondary mt-xs">Replies and notes are disabled once a query is closed.</p>
+                    </div>
+                </div>
+            }
+        </div>
+    </section>
+
+    <aside class="lg:col-span-4 space-y-lg animate-fade-up" style="animation-delay: 100ms;">
+        <section class="panel p-lg">
+            <h2 class="font-title text-title-md text-ink">Query Status</h2>
+            @if (canChangeStatus)
+            {
+                <form asp-action="UpdateStatus" method="post" class="mt-md space-y-md">
+                    <input type="hidden" name="QueryId" value="@Model.Id" />
+                    <div class="flex flex-col gap-xs">
+                        <label for="Status" class="field-label">Update workflow state</label>
+                        <select id="Status" name="Status" class="input">
+                            @if (!currentInList)
+                            {
+                                <option value="@Model.Status" selected>@Model.Status.Label() (current)</option>
+                            }
+                            @foreach (var option in Model.StatusOptions)
+                            {
+                                <option value="@option.Value" selected="@option.Selected">@option.Text</option>
+                            }
+                        </select>
+                    </div>
+                    <button type="submit" class="btn-primary w-full">Update Status</button>
+                </form>
+            }
+            else
+            {
+                <p class="font-body text-body-md text-text-secondary mt-sm">This query is closed, so its status can no longer change.</p>
+            }
+        </section>
+
+        <section class="panel p-lg">
+            <h2 class="font-title text-title-md text-ink">Details</h2>
+            <dl class="mt-md space-y-md font-body text-body-md">
+                <div class="flex justify-between gap-md"><dt class="text-text-secondary">Priority</dt><dd><partial name="_PriorityBadge" model="Model.Priority" /></dd></div>
+                <div class="flex justify-between gap-md"><dt class="text-text-secondary">Category</dt><dd class="text-ink text-right">@Model.CategoryName</dd></div>
+                <div class="flex justify-between gap-md"><dt class="text-text-secondary">Assigned Staff</dt><dd class="text-ink text-right">@(Model.AssignedStaffName ?? "Unassigned")</dd></div>
+                <div class="flex justify-between gap-md"><dt class="text-text-secondary">Submitted</dt><dd class="text-ink text-right">@UiHelpers.FormatDate(Model.CreatedOn)</dd></div>
+            </dl>
+        </section>
+
+        <section class="panel p-lg">
+            <h2 class="font-title text-title-md text-ink">Student Information</h2>
+            <div class="mt-md flex items-center gap-md">
+                <span class="w-10 h-10 rounded-full bg-primary-container text-on-primary-container font-label text-label-md inline-flex items-center justify-center">@UiHelpers.Initials(Model.StudentName)</span>
+                <div>
+                    <p class="font-label text-label-lg text-ink">@Model.StudentName</p>
+                    <p class="font-mono text-mono-sm text-text-secondary">@Model.StudentRegNo</p>
+                </div>
+            </div>
+        </section>
+    </aside>
+</div>

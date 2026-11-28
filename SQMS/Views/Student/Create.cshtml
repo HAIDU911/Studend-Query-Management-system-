@@ -1,0 +1,38 @@
+@model QueryFormViewModel
+@{
+    ViewData["Title"] = "New Query";
+    var hasErrors = !ViewData.ModelState.IsValid;
+}
+
+<div class="max-w-2xl mx-auto w-full space-y-xl">
+    <section class="animate-fade-up">
+        <nav aria-label="Breadcrumb" class="flex items-center gap-sm font-body text-body-sm text-text-secondary">
+            <a asp-action="Index" class="text-link hover:underline">My Queries</a>
+            <span aria-hidden="true">/</span>
+            <span>New Query</span>
+        </nav>
+        <h1 class="font-headline text-headline-md text-ink mt-sm">Submit a New Query</h1>
+    </section>
+
+    <section class="panel p-xl sm:p-2xl animate-fade-up" style="animation-delay: 50ms;">
+        <form asp-action="Create" method="post" novalidate class="space-y-lg">
+            @if (hasErrors)
+            {
+                <div role="alert" class="alert-error">
+                    <span class="material-symbols-outlined text-[18px] text-error mt-0.5" aria-hidden="true">error</span>
+                    <div>
+                        <p class="font-label text-label-lg">Please complete all required fields</p>
+                        <p class="font-body text-body-sm mt-xs">Title, category, and a detailed description are required.</p>
+                    </div>
+                </div>
+            }
+
+            <partial name="_QueryForm" model="Model" />
+
+            <div class="flex items-center justify-end gap-md pt-md border-t border-border">
+                <a asp-action="Index" class="btn-secondary">Cancel</a>
+                <button type="submit" class="btn-primary">Submit Query</button>
+            </div>
+        </form>
+    </section>
+</div>

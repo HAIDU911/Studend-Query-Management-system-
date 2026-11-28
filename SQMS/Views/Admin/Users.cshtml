@@ -1,0 +1,217 @@
+@model UsersViewModel
+@{
+    ViewData["Title"] = "Users";
+    string Json(object o) => System.Text.Json.JsonSerializer.Serialize(o);
+    var blank = Json(new { Id = 0, FullName = "", Email = "", Role = "Staff", DepartmentId = "", RegistrationNo = "", Password = "", DrawerTitle = "Add user" });
+}
+
+<section class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-lg animate-fade-up">
+    <div>
+        <h1 class="font-headline text-headline-md text-ink">Users Management</h1>
+        <p class="font-body text-body-md text-text-secondary mt-xs">Manage student, department staff, and administrator accounts across SQMS.</p>
+    </div>
+    <button type="button" data-dialog-open="user-drawer" data-values="@blank" class="btn-primary">
+        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">person_add</span>
+        <span>Add User</span>
+    </button>
+</section>
+
+<section aria-label="Filter users" class="panel p-lg animate-fade-up" style="animation-delay: 50ms;">
+    <form method="get" asp-action="Users" data-autosubmit class="grid grid-cols-1 md:grid-cols-12 gap-md items-end">
+        <div class="md:col-span-6 flex flex-col gap-xs">
+            <label for="search" class="font-label text-label-md text-text-secondary">Search</label>
+            <div class="relative flex items-center">
+                <span class="material-symbols-outlined text-[18px] text-text-secondary absolute left-md pointer-events-none" aria-hidden="true">search</span>
+                <input id="search" name="search" type="search" value="@Model.Search" placeholder="Name or email..." class="input pl-2xl" />
+            </div>
+        </div>
+        <div class="md:col-span-4 flex flex-col gap-xs">
+            <label for="role" class="font-label text-label-md text-text-secondary">Role</label>
+            <select id="role" name="role" class="input">
+                <option value="">All Roles</option>
+                @foreach (var r in Enum.GetValues<UserRole>())
+                {
+                    <option value="@r" selected="@(Model.RoleFilter == r)">@r</option>
+                }
+            </select>
+        </div>
+        <div class="md:col-span-2 flex justify-start md:justify-end">
+            <a asp-action="Users" class="btn-ghost">Clear Filters</a>
+        </div>
+    </form>
+</section>
+
+<section aria-label="Users" class="panel overflow-hidden animate-fade-up" style="animation-delay: 100ms;">
+    <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+            <thead class="bg-surface-subtle border-b border-border">
+                <tr>
+                    <th scope="col" class="th">Name</th>
+                    <th scope="col" class="th">Email</th>
+                    <th scope="col" class="th">Role</th>
+                    <th scope="col" class="th">Department</th>
+                    <th scope="col" class="th">Active</th>
+                    <th scope="col" class="th text-right">Action</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-border">
+                @foreach (var u in Model.Users)
+                {
+                    var edit = Json(new { u.Id, u.FullName, u.Email, Role = u.Role.ToString(), DepartmentId = u.DepartmentId?.ToString() ?? "", RegistrationNo = u.RegistrationNo ?? "", Password = "", DrawerTitle = "Edit user" });
+                    var self = u.Id == Model.CurrentUserId;
+                    <tr class="hover:bg-surface-subtle transition-colors duration-state-change @(u.IsActive ? "" : "opacity-70")">
+                        <td class="td">
+                            <div class="flex items-center gap-md">
+                                <span class="w-8 h-8 rounded-full bg-primary-container text-on-primary-container font-label text-label-md inline-flex items-center justify-center">@UiHelpers.Initials(u.FullName)</span>
+                                <span class="font-label text-label-lg text-ink">@u.FullName</span>
+                            </div>
+                        </td>
+                        <td class="td">@u.Email</td>
+                        <td class="td">
+                            <span class="badge border border-border bg-surface-subtle text-text-secondary">@u.Role</span>
+                        </td>
+                        <td class="td">
+                            @if (u.Role == UserRole.Student)
+                            {
+                                <span class="font-mono text-mono-md text-text-secondary">@u.RegistrationNo</span>
+                            }
+                            else
+                            {
+                                @(u.DepartmentName ?? "—")
+                            }
+                        </td>
+                        <td class="td">
+                            @if (self)
+                            {
+                                <span class="badge bg-status-resolved-bg text-status-resolved-fg">Active (you)</span>
+                            }
+                            else if (u.IsActive)
+                            {
+                                <button type="button" role="switch" aria-checked="true" aria-label="Deactivate @u.FullName"
+                                        data-dialog-open="deactivate-dialog" data-values="@Json(new { Id = u.Id, FullName = u.FullName })"
+                                        class="relative inline-flex h-6 w-11 items-center rounded-full bg-success transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-link focus-visible:ring-offset-2">
+                                    <span class="inline-block h-4 w-4 translate-x-6 rounded-full bg-white transition-transform duration-state-change"></span>
+                                </button>
+                            }
+                            else
+                            {
+                                <form asp-action="ToggleUser" asp-route-id="@u.Id" method="post">
+                                    <button type="submit" role="switch" aria-checked="false" aria-label="Reactivate @u.FullName"
+                                            class="relative inline-flex h-6 w-11 items-center rounded-full bg-border-strong transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-link focus-visible:ring-offset-2">
+                                        <span class="inline-block h-4 w-4 translate-x-1 rounded-full bg-white transition-transform duration-state-change"></span>
+                                    </button>
+                                </form>
+                            }
+                        </td>
+                        <td class="td text-right">
+                            <button type="button" data-dialog-open="user-drawer" data-values="@edit" class="btn-ghost min-h-[36px]">Edit</button>
+                        </td>
+                    </tr>
+                }
+                @if (Model.Users.Count == 0)
+                {
+                    <tr><td colspan="6" class="td text-center text-text-secondary py-xl">No users match your search.</td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    <div class="px-lg py-md bg-surface-subtle border-t border-border font-body text-body-sm text-text-secondary">@Model.Users.Count @(Model.Users.Count == 1 ? "user" : "users")</div>
+</section>
+
+@* ---------- Add / Edit slide-over drawer ---------- *@
+<dialog id="user-drawer" @(Model.ShowDrawer ? "data-open-on-load" : "")
+        class="fixed inset-y-0 right-0 left-auto m-0 h-full max-h-full w-full max-w-md rounded-none bg-surface border-l border-border shadow-lg backdrop:bg-ink/40 drawer">
+    <form asp-action="SaveUser" method="post" novalidate class="h-full flex flex-col">
+        <input type="hidden" asp-for="Form.Id" name="Id" />
+        <div class="px-xl py-lg border-b border-border flex items-center justify-between">
+            <h2 class="font-title text-title-lg text-ink" data-bind="DrawerTitle">@(Model.Form.Id == 0 ? "Add user" : "Edit user")</h2>
+            <button type="button" data-dialog-close aria-label="Close" class="min-h-[36px] min-w-[36px] inline-flex items-center justify-center rounded text-text-secondary hover:bg-surface-subtle">
+                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
+            </button>
+        </div>
+
+        <div class="flex-1 overflow-y-auto px-xl py-lg space-y-lg">
+            @if (Model.ShowDrawer)
+            {
+                <div role="alert" class="alert-error">
+                    <span class="material-symbols-outlined text-[18px] text-error mt-0.5" aria-hidden="true">error</span>
+                    <div>
+                        <p class="font-label text-label-lg">The user was not saved</p>
+                        <p class="font-body text-body-sm mt-xs">Correct the highlighted fields and try again.</p>
+                    </div>
+                </div>
+            }
+
+            <div class="flex flex-col gap-xs">
+                <label for="uf-name" class="field-label">Full Name</label>
+                <input id="uf-name" asp-for="Form.FullName" name="FullName" placeholder="Saima Noreen" class="input" />
+                <partial name="_FieldError" model='"FullName"' />
+            </div>
+            <div class="flex flex-col gap-xs">
+                <label for="uf-email" class="field-label">University Email</label>
+                <input id="uf-email" asp-for="Form.Email" name="Email" type="email" placeholder="saima.noreen@@university.edu.pk" class="input" />
+                <partial name="_FieldError" model='"Email"' />
+            </div>
+            <div class="flex flex-col gap-xs">
+                <label for="uf-role" class="field-label">Role</label>
+                <select id="uf-role" asp-for="Form.Role" name="Role" class="input">
+                    @foreach (var r in Enum.GetValues<UserRole>())
+                    {
+                        <option value="@r" selected="@(Model.Form.Role == r)">@r</option>
+                    }
+                </select>
+                <partial name="_FieldError" model='"Role"' />
+            </div>
+            <div id="uf-dept-wrap" class="flex flex-col gap-xs">
+                <label for="uf-dept" class="field-label">Department</label>
+                <select id="uf-dept" name="DepartmentId" class="input">
+                    <option value="">Select a department...</option>
+                    @foreach (var d in Model.Departments)
+                    {
+                        <option value="@d.Value" selected="@(d.Value == Model.Form.DepartmentId?.ToString())">@d.Text</option>
+                    }
+                </select>
+                <partial name="_FieldError" model='"DepartmentId"' />
+            </div>
+            <div id="uf-reg-wrap" class="flex flex-col gap-xs hidden">
+                <label for="uf-reg" class="field-label">Registration Number</label>
+                <input id="uf-reg" name="RegistrationNo" value="@Model.Form.RegistrationNo" placeholder="2024-EE-042" class="input font-mono text-mono-md" />
+                <partial name="_FieldError" model='"RegistrationNo"' />
+            </div>
+            <div class="flex flex-col gap-xs">
+                <label for="uf-password" class="field-label">Password</label>
+                <input id="uf-password" name="Password" type="password" autocomplete="new-password" class="input" />
+                <span class="field-hint">Required for new users. Leave blank when editing to keep the current password.</span>
+                <partial name="_FieldError" model='"Password"' />
+            </div>
+        </div>
+
+        <div class="px-xl py-lg border-t border-border flex justify-end gap-md bg-surface-subtle">
+            <button type="button" data-dialog-close class="btn-secondary">Cancel</button>
+            <button type="submit" class="btn-primary">Save User</button>
+        </div>
+    </form>
+</dialog>
+
+@* ---------- Deactivate confirmation ---------- *@
+<dialog id="deactivate-dialog" class="rounded-md w-[calc(100%-32px)] max-w-md backdrop:bg-ink/40 m-auto">
+    <form asp-action="ToggleUser" method="post" class="bg-surface border border-border rounded-md shadow-lg p-xl">
+        <input type="hidden" name="Id" />
+        <div class="flex items-start gap-md">
+            <span class="w-10 h-10 shrink-0 rounded-full bg-error-tint text-error inline-flex items-center justify-center">
+                <span class="material-symbols-outlined text-[22px]" aria-hidden="true">person_off</span>
+            </span>
+            <div>
+                <h2 class="font-title text-title-md text-ink">Deactivate user?</h2>
+                <p class="font-body text-body-md text-text-secondary mt-xs">
+                    <span class="font-label text-label-lg text-ink" data-bind="FullName"></span>
+                    will immediately lose sign-in access to SQMS. Existing query history remains preserved for audit.
+                </p>
+            </div>
+        </div>
+        <div class="mt-xl flex justify-end gap-md">
+            <button type="button" data-dialog-close class="btn-secondary">Cancel</button>
+            <button type="submit" class="btn-danger">Deactivate</button>
+        </div>
+    </form>
+</dialog>

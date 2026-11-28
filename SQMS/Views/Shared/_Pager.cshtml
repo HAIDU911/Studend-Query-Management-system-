@@ -1,0 +1,42 @@
+@model PagerModel
+<div class="px-lg py-md bg-surface-subtle border-t border-border flex flex-col sm:flex-row sm:items-center sm:justify-between gap-md">
+    <p class="font-body text-body-sm text-text-secondary tabular-nums">
+        @if (Model.TotalCount == 0)
+        {
+            <text>No @Model.NounPlural to show</text>
+        }
+        else
+        {
+            <text>Showing @Model.FirstItem–@Model.LastItem of @Model.TotalCount @Model.NounPlural</text>
+        }
+    </p>
+    <nav aria-label="Pagination" class="inline-flex items-center gap-xs">
+        @if (Model.Page > 1)
+        {
+            <a href="@Model.PageUrl(Model.Page - 1)" class="min-h-[36px] px-md py-xs rounded border border-border bg-surface text-ink hover:bg-surface-subtle font-label text-label-md inline-flex items-center">Previous</a>
+        }
+        else
+        {
+            <span class="min-h-[36px] px-md py-xs rounded border border-border bg-surface-subtle text-text-secondary font-label text-label-md inline-flex items-center cursor-not-allowed">Previous</span>
+        }
+        @for (var i = Math.Max(1, Model.Page - 2); i <= Math.Min(Model.TotalPages, Model.Page + 2); i++)
+        {
+            if (i == Model.Page)
+            {
+                <span aria-current="page" class="min-h-[36px] min-w-[36px] px-sm py-xs rounded bg-primary text-on-primary font-label text-label-md inline-flex items-center justify-center">@i</span>
+            }
+            else
+            {
+                <a href="@Model.PageUrl(i)" class="min-h-[36px] min-w-[36px] px-sm py-xs rounded border border-border bg-surface text-ink hover:bg-surface-subtle font-label text-label-md inline-flex items-center justify-center">@i</a>
+            }
+        }
+        @if (Model.Page < Model.TotalPages)
+        {
+            <a href="@Model.PageUrl(Model.Page + 1)" class="min-h-[36px] px-md py-xs rounded border border-border bg-surface text-ink hover:bg-surface-subtle font-label text-label-md inline-flex items-center">Next</a>
+        }
+        else
+        {
+            <span class="min-h-[36px] px-md py-xs rounded border border-border bg-surface-subtle text-text-secondary font-label text-label-md inline-flex items-center cursor-not-allowed">Next</span>
+        }
+    </nav>
+</div>

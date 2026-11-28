@@ -1,0 +1,13 @@
+@* Usage: <partial name="_FieldError" model='"Title"' />  Shows the first validation message for that field. *@
+@model string
+@{
+    var entry = ViewData.ModelState[Model];
+    var message = entry?.Errors.FirstOrDefault()?.ErrorMessage;
+}
+@if (!string.IsNullOrEmpty(message))
+{
+    <span role="alert" class="field-error">
+        <span class="material-symbols-outlined text-[16px]" aria-hidden="true">error</span>
+        <span>@message</span>
+    </span>
+}

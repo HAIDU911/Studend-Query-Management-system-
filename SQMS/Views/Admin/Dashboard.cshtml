@@ -1,0 +1,142 @@
+@model AdminDashboardViewModel
+@{
+    ViewData["Title"] = "Dashboard";
+
+    string BarClass(QueryStatus? status) => status switch
+    {
+        QueryStatus.Submitted => "bg-status-submitted-fg",
+        QueryStatus.Assigned => "bg-status-assigned-fg",
+        QueryStatus.InProgress => "bg-status-progress-fg",
+        QueryStatus.Resolved => "bg-status-resolved-fg",
+        QueryStatus.Closed => "bg-status-closed-fg",
+        _ => "bg-primary"
+    };
+    string Hint(QueryStatus? status) => status switch
+    {
+        QueryStatus.Submitted => "Unassigned",
+        QueryStatus.Assigned => "In dept queue",
+        QueryStatus.InProgress => "Active review",
+        QueryStatus.Resolved => "Awaiting close",
+        _ => "Archived"
+    };
+    int Percent(int count) => Model.Total == 0 ? 0 : (int)Math.Round(count * 100.0 / Model.Total);
+    var maxDept = Model.ByDepartment.Count == 0 ? 1 : Model.ByDepartment.Max(d => d.Count);
+    var maxStatus = Math.Max(1, Model.ByStatus.Max(s => s.Count));
+    var resolvedOrClosed = Model.ByStatus.Where(s => s.Status is QueryStatus.Resolved or QueryStatus.Closed).Sum(s => s.Count);
+}
+
+<section class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-lg animate-fade-up">
+    <div>
+        <h1 class="font-headline text-headline-md text-ink">System Overview</h1>
+        <p class="font-body text-body-md text-text-secondary mt-xs">University-wide query volume, department workload, and resolution status as of @UiHelpers.FormatDate(DateTime.UtcNow).</p>
+    </div>
+    <a asp-action="Queries" class="btn-primary">
+        <span>Manage All Queries</span>
+        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_forward</span>
+    </a>
+</section>
+
+<section aria-label="Totals" class="grid grid-cols-2 lg:grid-cols-6 gap-lg animate-fade-up" style="animation-delay: 50ms;">
+    <div class="panel p-lg col-span-2 lg:col-span-1 border-l-4 border-l-primary">
+        <p class="font-label text-label-md text-text-secondary uppercase tracking-wider">Total Queries</p>
+        <p class="font-display text-display-sm text-ink tabular-nums mt-xs">@Model.Total</p>
+        <p class="font-body text-body-sm text-text-secondary mt-xs">+@Model.NewThisWeek this week</p>
+    </div>
+    @foreach (var s in Model.ByStatus)
+    {
+        <div class="panel p-lg">
+            <p class="font-label text-label-md text-text-secondary uppercase tracking-wider">@s.Label</p>
+            <p class="font-display text-display-sm text-ink tabular-nums mt-xs">@s.Count</p>
+            <p class="font-body text-body-sm text-text-secondary mt-xs">@Hint(s.Status)</p>
+        </div>
+    }
+</section>
+
+<section aria-label="Charts" class="grid grid-cols-1 lg:grid-cols-2 gap-lg animate-fade-up" style="animation-delay: 100ms;">
+    <div class="panel p-lg sm:p-xl">
+        <div class="flex items-start justify-between gap-md">
+            <div>
+                <h2 class="font-title text-title-md text-ink">Queries per Department</h2>
+                <p class="font-body text-body-sm text-text-secondary mt-xs">Distribution across @Model.ByDepartment.Count university offices</p>
+            </div>
+            <span class="font-mono text-mono-sm text-text-secondary">n = @Model.Total</span>
+        </div>
+        <ul class="mt-lg space-y-md">
+            @foreach (var row in Model.ByDepartment)
+            {
+                <li>
+                    <div class="flex items-baseline justify-between gap-md font-body text-body-md">
+                        <span class="text-ink">@row.Label</span>
+                        <span class="tabular-nums text-text-secondary">@row.Count (@Percent(row.Count)%)</span>
+                    </div>
+                    <div class="mt-xs h-2 rounded-full bg-surface-subtle border border-border overflow-hidden" role="img" aria-label="@row.Label: @row.Count queries">
+                        <div class="h-full rounded-full bg-primary" style="width: @(row.Count * 100 / maxDept)%"></div>
+                    </div>
+                </li>
+            }
+            @if (Model.ByDepartment.Count == 0)
+            {
+                <li class="font-body text-body-md text-text-secondary">No queries have been routed to a department yet.</li>
+            }
+        </ul>
+    </div>
+
+    <div class="panel p-lg sm:p-xl">
+        <div class="flex items-start justify-between gap-md">
+            <div>
+                <h2 class="font-title text-title-md text-ink">Queries per Status</h2>
+                <p class="font-body text-body-sm text-text-secondary mt-xs">Current lifecycle breakdown with direct counts</p>
+            </div>
+            <span class="badge bg-status-resolved-bg text-status-resolved-fg">@Percent(resolvedOrClosed)% Resolved/Closed</span>
+        </div>
+        <ul class="mt-lg space-y-md">
+            @foreach (var row in Model.ByStatus.OrderByDescending(s => s.Count))
+            {
+                <li>
+                    <div class="flex items-baseline justify-between gap-md font-body text-body-md">
+                        <span class="text-ink">@row.Label</span>
+                        <span class="tabular-nums text-text-secondary">@row.Count (@Percent(row.Count)%)</span>
+                    </div>
+                    <div class="mt-xs h-2 rounded-full bg-surface-subtle border border-border overflow-hidden" role="img" aria-label="@row.Label: @row.Count queries">
+                        <div class="h-full rounded-full @BarClass(row.Status)" style="width: @(row.Count * 100 / maxStatus)%"></div>
+                    </div>
+                </li>
+            }
+        </ul>
+    </div>
+</section>
+
+<section aria-label="Recent activity" class="panel overflow-hidden animate-fade-up" style="animation-delay: 140ms;">
+    <div class="px-lg py-md border-b border-border">
+        <h2 class="font-title text-title-md text-ink">Recent Activity</h2>
+    </div>
+    <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+            <thead class="bg-surface-subtle border-b border-border">
+                <tr>
+                    <th scope="col" class="th">Reference</th>
+                    <th scope="col" class="th">Event</th>
+                    <th scope="col" class="th">Department</th>
+                    <th scope="col" class="th">Actor</th>
+                    <th scope="col" class="th">Timestamp</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-border">
+                @foreach (var row in Model.Recent)
+                {
+                    <tr class="hover:bg-surface-subtle transition-colors duration-state-change">
+                        <td class="td"><span class="font-mono text-mono-md whitespace-nowrap">@row.Reference</span></td>
+                        <td class="td">@row.Event</td>
+                        <td class="td whitespace-nowrap">@row.Department</td>
+                        <td class="td whitespace-nowrap">@row.Actor</td>
+                        <td class="td whitespace-nowrap">@UiHelpers.FormatDate(row.When)</td>
+                    </tr>
+                }
+                @if (Model.Recent.Count == 0)
+                {
+                    <tr><td colspan="5" class="td text-center text-text-secondary py-xl">No activity yet.</td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</section>

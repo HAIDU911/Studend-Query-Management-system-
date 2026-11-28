@@ -1,0 +1,40 @@
+@* Minimal chrome for pages shown to signed-out visitors (login, registration, errors). *@
+@{
+    var title = ViewData["Title"] as string;
+    var signedIn = User.Identity?.IsAuthenticated == true;
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@(string.IsNullOrEmpty(title) ? "SQMS" : title + " — SQMS")</title>
+    <link rel="preload" href="~/fonts/material-symbols-outlined-latin-300-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+<div class="min-h-screen flex flex-col">
+    <header class="bg-surface border-b border-border">
+        <div class="max-w-[1200px] mx-auto px-lg sm:px-xl h-[64px] flex items-center justify-between gap-lg">
+            <div class="flex items-center gap-sm">
+                <span class="font-headline text-title-lg text-primary tracking-tight">SQMS</span>
+                <span class="hidden sm:inline-block font-label text-label-md text-text-secondary border-l border-border pl-sm">Registrar Portal</span>
+            </div>
+            @RenderSection("HeaderRight", required: false)
+        </div>
+    </header>
+
+    <main class="flex-1 max-w-[1200px] w-full mx-auto px-lg sm:px-xl py-3xl flex items-@(ViewData["Align"] ?? "center") justify-center">
+        @RenderBody()
+    </main>
+
+    <footer class="bg-surface border-t border-border">
+        <div class="max-w-[1200px] mx-auto px-lg sm:px-xl py-lg flex flex-col sm:flex-row sm:items-center sm:justify-between gap-sm">
+            <p class="font-body text-body-sm text-text-secondary">Student Query Management System (SQMS) · Office of the University Registrar</p>
+            <p class="font-mono text-mono-sm text-text-secondary">Academic Session 2026–2027</p>
+        </div>
+    </footer>
+</div>
+<script src="~/js/site.js" asp-append-version="true"></script>
+</body>
+</html>
