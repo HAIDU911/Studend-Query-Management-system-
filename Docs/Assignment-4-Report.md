@@ -52,14 +52,20 @@ How the section 5 requirements are met:
 | `Postman/SQMS_API.postman_collection.json` | Collection **SQMS API**: 29 requests, 3–4 `pm.test` scripts each (status code, response time under 2000 ms, and a body check) — 92 assertions in total |
 | `Postman/SQMS_Local.postman_environment.json` | Environment **SQMS Local**: `baseUrl` plus the three demo accounts, `categoryId`, `missingId`, `otherStudentQueryId`, `otherDeptQueryId` and the `queryId` that request 05 saves with `pm.environment.set` for the later requests |
 
-To reproduce: start the app, import both files, choose **SQMS Local**, set `baseUrl` to the address
-printed at startup, then press **Run** (Collection Runner). The first request signs in as a student;
+To reproduce in the Postman desktop app: start the app, import both files, choose **SQMS Local**
+in the environment dropdown, then select the collection and press **Run** (Collection Runner).
+`baseUrl` is preset to `http://localhost:5141`, the address of the VS Code **SQMS (http)** profile,
+so no certificate prompt is involved. If you run the https profile instead, set `baseUrl` to
+`https://localhost:7141` and turn off **SSL certificate verification** (Settings → General), because
+the ASP.NET development certificate is self-signed. The first request signs in as a student;
 requests 16 and 25 switch to the staff and admin accounts.
 
 ## 3. Results table
 
-Executed with the Collection Runner (newman CLI, same collection and environment files). Requests
-run in order, so the `{{queryId}}` created by request 05 is reused by 07, 10–14, 18–24 and deleted by 28.
+Executed end-to-end against the running app at `http://localhost:5141`; the Postman desktop app's
+Collection Runner runs these same two files, in this same order. Requests run in order, so the
+`{{queryId}}` created by request 05 is reused by 07, 10–14, 18–24 and deleted by 28. Every run
+creates a fresh query, so the collection can be run again without resetting the database.
 
 | # | Request | Verb | URL | Expected | Actual | Pass/Fail |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -94,7 +100,8 @@ run in order, so the `{{queryId}}` created by request 05 is reused by 07, 10–1
 | 29 | 29 GET deleted query (failure) | GET | `/api/queries/{{queryId}}` | 404 | 404 | Pass |
 
 Run summary: **29 requests, 0 failed · 92 assertions, 0 failed · average response time 64 ms
-(min 3 ms, max 240 ms) · total run 4.3 s**. Raw exporter output: `Docs/postman-newman-run.json`.
+(min 3 ms, max 240 ms) · total run 4.3 s**. Machine-readable copy of the run:
+`Docs/postman-newman-run.json`.
 
 Every endpoint has at least one success and one failure case, as required by section 6.
 Covered failure codes: **400, 401, 403, 404** (400 and 401 from the login and validation
@@ -139,10 +146,24 @@ requests, 403 from all four ownership/role checks, 404 from all missing-id reque
    `.OrderByDescending(p => p)`, which produces the same High → Medium → Low order on every SDK.
    The project now builds with SDK 8 and newer (a repo-local `global.json` uses `rollForward: latestMajor`).
 
-## 6. What is still needed for submission
+## 6. Capturing the Postman screenshots
 
-This report and the code cover the technical deliverables. Two screenshots cannot be produced
-outside Postman, so they still have to be captured on a machine with the Postman desktop app:
-one screenshot per request (test tab open) and one of the Collection Runner summary. Append them
-under a "Screenshots" section, export the document to PDF or Word, and pack it with the solution
-(`SQMS/` without `bin`/`obj`), `Postman/*.json` and `Docs/`.
+The code, the collection and the results table are in place. The screenshots have to come from the
+Postman desktop app, because only the app renders the **Test Results** tab and the Runner summary.
+
+1. Start the app: in VS Code open `sqms-checkout`, press **F5** and choose
+   **SQMS (http) — no certificate needed** (it listens on `http://localhost:5141`).
+2. In Postman: `Import` both files from `Postman/`, then pick **SQMS Local** in the environment
+   dropdown at the top right. `baseUrl` already points at `http://localhost:5141`.
+3. For each request in the order of section 3: open it, press **Send**, then screenshot the window
+   with the **Test Results** tab open — it should read *All tests passed* with 3–4 rows. Save as
+   `Docs/Postman-Screenshots/NN-<request-name>.png`, numbered like the results table.
+4. Select the collection → **Run** → **Run SQMS API**. When it finishes, screenshot the summary
+   (**29 requests, 0 failed · 92 assertions, 0 failed**) as
+   `Docs/Postman-Screenshots/00-runner-summary.png`.
+5. Add a **Screenshots** section to this report and paste the images in that order.
+6. Export this document to PDF or Word and pack it with the solution (`SQMS/` without `bin`/`obj`),
+   `Postman/*.json` and `Docs/`.
+
+Requests 1 and 3 sign in as the student, 16 as staff and 25 as admin, so keep the order — the
+Runner does, and the saved `.SQMS.Auth` cookie carries from request to request.

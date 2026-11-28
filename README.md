@@ -12,6 +12,10 @@ cd SQMS
 dotnet run            # or press F5 in Visual Studio
 ```
 
+In VS Code, open the `sqms-checkout` folder and press **F5**, then choose **SQMS (http) — no
+certificate needed** from the dropdown (the profiles live in `.vscode/launch.json`, and they set
+`DOTNET_ROLL_FORWARD` so the app also starts when only a newer .NET runtime is installed).
+
 The first start creates the `SqmsDB` database and seeds the administrator, demo users, departments,
 categories and sample queries. The connection string and the seed passwords live in
 `SQMS/appsettings.json` (sample values only; change them for any real deployment).
@@ -75,17 +79,18 @@ Docs/Screenshots pages of every role, for the report
 | `/api/queries/stats` (bonus) | GET | Staff, Admin | 200 | 401, 403 |
 | `/api/auth/logout` | POST | Signed in | 204 | 401 |
 
-Import both files from `Postman/`, pick the **SQMS Local** environment and set `baseUrl` to the
-address shown when the app starts (default `https://localhost:7141`; turn off *SSL certificate
-verification* in Postman settings for the dev certificate). Run the collection with the Collection
+Import both files from `Postman/` and pick the **SQMS Local** environment: `baseUrl` is preset to
+`http://localhost:5141`, the address of the VS Code `SQMS (http)` profile. If you run the https
+profile instead, change `baseUrl` to `https://localhost:7141` and turn off *SSL certificate
+verification* in Postman settings for the dev certificate. Run the collection with the Collection
 Runner — the first request signs in and Postman keeps the cookie.
 
 ### Test evidence (Assignment 4 report)
 `Docs/Assignment-4-Report.md` lists the endpoints, the completed results table and the problems
 solved. The table was produced by running the exported collection against the running app:
-**29 requests, 92 assertions, 0 failures, average 64 ms** — raw exporter output in
+**29 requests, 92 assertions, 0 failures, average 64 ms** — machine-readable copy in
 `Docs/postman-newman-run.json`. The per-request and Collection Runner screenshots still have to be
-taken in the Postman desktop app.
+taken in the Postman desktop app; section 6 of the report has the exact steps.
 
 ## Building
 `dotnet build` works with the .NET 8 SDK or newer: the repo-local `global.json` pins 8.0.100 with
