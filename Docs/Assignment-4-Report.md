@@ -150,6 +150,8 @@ requests, 403 from all four ownership/role checks, 404 from all missing-id reque
 
 The code, the collection and the results table are in place. The screenshots have to come from the
 Postman desktop app, because only the app renders the **Test Results** tab and the Runner summary.
+The filename for every shot is listed in `Docs/Postman-Screenshots/README.md`, which doubles as the
+checklist for the steps below.
 
 1. Start the app: in VS Code open `sqms-checkout`, press **F5** and choose
    **SQMS (http) — no certificate needed** (it listens on `http://localhost:5141`).
@@ -161,9 +163,24 @@ Postman desktop app, because only the app renders the **Test Results** tab and t
 4. Select the collection → **Run** → **Run SQMS API**. When it finishes, screenshot the summary
    (**29 requests, 0 failed · 92 assertions, 0 failed**) as
    `Docs/Postman-Screenshots/00-runner-summary.png`.
-5. Add a **Screenshots** section to this report and paste the images in that order.
+5. Paste the images into the **§7 Screenshots** section at the end of this report, in that order.
 6. Export this document to PDF or Word and pack it with the solution (`SQMS/` without `bin`/`obj`),
    `Postman/*.json` and `Docs/`.
 
 Requests 1 and 3 sign in as the student, 16 as staff and 25 as admin, so keep the order — the
 Runner does, and the saved `.SQMS.Auth` cookie carries from request to request.
+
+## 7. Screenshots
+
+The images below are captured with the steps in section 6 and named as listed in
+`Docs/Postman-Screenshots/README.md`. Each one shows the request, its status code and the
+**Test Results** tab with every assertion green, so it can be checked row by row against section 3.
+
+**Collection Runner summary** — 29 requests, 0 failed · 92 assertions, 0 failed:
+
+> `00-runner-summary.png`
+
+**Per-request screenshots**, in results-table order (`01-…` to `29-…`):
+
+> Paste the images here in numeric order, one caption per row: *request number, name, expected and
+> actual status* — for example *07 GET own query by id (success) — 200 / 200*.
