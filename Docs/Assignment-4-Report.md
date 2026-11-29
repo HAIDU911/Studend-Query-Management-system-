@@ -52,7 +52,8 @@ How the section 5 requirements are met:
 | `Postman/SQMS_API.postman_collection.json` | Collection **SQMS API**: 29 requests, 3–4 `pm.test` scripts each (status code, response time under 2000 ms, and a body check) — 92 assertions in total |
 | `Postman/SQMS_Local.postman_environment.json` | Environment **SQMS Local**: `baseUrl` plus the three demo accounts, `categoryId`, `missingId`, `otherStudentQueryId`, `otherDeptQueryId` and the `queryId` that request 05 saves with `pm.environment.set` for the later requests |
 
-To reproduce in the Postman desktop app: start the app, import both files, choose **SQMS Local**
+To reproduce in the Postman desktop app: start the app (in VS Code press **F5** and choose the
+**SQMS (http)** profile — see *Run it from VS Code* in `README.md`), import both files, choose **SQMS Local**
 in the environment dropdown, then select the collection and press **Run** (Collection Runner).
 `baseUrl` is preset to `http://localhost:5141`, the address of the VS Code **SQMS (http)** profile,
 so no certificate prompt is involved. If you run the https profile instead, set `baseUrl` to

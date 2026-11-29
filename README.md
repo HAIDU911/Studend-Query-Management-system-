@@ -5,16 +5,47 @@ collection (Assignment No. 4). The UI is implemented from the "Calm Administrati
 
 ## Run it
 
-Requirements: .NET 8 SDK, SQL Server or SQL Server LocalDB (installed with Visual Studio).
+Requirements: .NET 8 SDK (or newer — see *Building*), SQL Server or SQL Server LocalDB (installed
+with Visual Studio, or the LocalDB download from Microsoft).
+
+### Run it from VS Code
+
+1. Install the **C#** extension (`ms-dotnettools.csharp`) from the Extensions panel; the **C# Dev Kit**
+   is optional. VS Code uses it for the debugger and to resolve `SQMS/Views` while stepping.
+2. **File → Open Folder** and open the `sqms-checkout` folder — the one that *contains* `.vscode/`,
+   not `SQMS/` itself, otherwise the launch profiles below are not picked up. If VS Code asks
+   *Do you trust the authors of this folder?*, choose **Yes, I trust the authors**.
+3. Press **F5**. The run-and-debug dropdown at the top offers two profiles from
+   `.vscode/launch.json`:
+   - **SQMS (http) — no certificate needed** ← use this one. It listens on `http://localhost:5141`.
+   - **SQMS (https)** — also binds `https://localhost:7141`, but the ASP.NET development certificate
+     is self-signed, so the browser warns and Postman needs SSL verification turned off.
+4. The `build` task in `.vscode/tasks.json` compiles the project first, then the app starts and the
+   browser opens automatically on the address from the *Now listening on:* line.
+5. Stop it with **Shift+F5** (or the red square in the debug toolbar).
+6. Sign in with one of the accounts in the table below.
+
+The profiles set `ASPNETCORE_ENVIRONMENT=Development`, `ASPNETCORE_URLS` and
+`DOTNET_ROLL_FORWARD=LatestMajor`, so the app also starts on a machine that only has a newer .NET
+runtime installed (8 is not on this one, 11 is). Set a breakpoint in any controller or Razor page and
+F5 again if you want to step through the request pipeline.
+
+### Run it from a terminal
 
 ```bash
 cd SQMS
 dotnet run            # or press F5 in Visual Studio
 ```
 
-In VS Code, open the `sqms-checkout` folder and press **F5**, then choose **SQMS (http) — no
-certificate needed** from the dropdown (the profiles live in `.vscode/launch.json`, and they set
-`DOTNET_ROLL_FORWARD` so the app also starts when only a newer .NET runtime is installed).
+With only a newer runtime installed, add the roll-forward switch:
+
+```bash
+cd SQMS
+DOTNET_ROLL_FORWARD=LatestMajor ASPNETCORE_URLS="http://localhost:5141" dotnet run
+```
+
+If port 5141 is already taken (`Failed to bind to address`), an earlier copy is still running — close
+it, or find the owner with `netstat -ano | grep 5141` and stop that PID.
 
 The first start creates the `SqmsDB` database and seeds the administrator, demo users, departments,
 categories and sample queries. The connection string and the seed passwords live in
@@ -90,7 +121,8 @@ Runner — the first request signs in and Postman keeps the cookie.
 solved. The table was produced by running the exported collection against the running app:
 **29 requests, 92 assertions, 0 failures, average 64 ms** — machine-readable copy in
 `Docs/postman-newman-run.json`. The per-request and Collection Runner screenshots still have to be
-taken in the Postman desktop app; section 6 of the report has the exact steps.
+taken in the Postman desktop app; section 6 of the report has the exact steps, and
+`Docs/Postman-Screenshots/README.md` lists the filename for every shot.
 
 ## Building
 `dotnet build` works with the .NET 8 SDK or newer: the repo-local `global.json` pins 8.0.100 with
