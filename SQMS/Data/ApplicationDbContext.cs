@@ -9,6 +9,16 @@ public class ApplicationDbContext : DbContext
     {
     }
 
+    /// <summary>
+    /// True when the connection string points at a SQLite file instead of SQL Server.
+    /// Only the provider setup differs; models, seeding and rules are shared.
+    /// </summary>
+    public static bool IsSqlite(string? connectionString) =>
+        connectionString != null &&
+        connectionString.Contains(".db", StringComparison.OrdinalIgnoreCase) &&
+        (connectionString.StartsWith("Data Source=", StringComparison.OrdinalIgnoreCase) ||
+         connectionString.StartsWith("Filename=", StringComparison.OrdinalIgnoreCase));
+
     public DbSet<User> Users => Set<User>();
     public DbSet<Department> Departments => Set<Department>();
     public DbSet<QueryCategory> QueryCategories => Set<QueryCategory>();
@@ -22,7 +32,16 @@ public class ApplicationDbContext : DbContext
             e.ToTable("Users");
             e.Property(u => u.Role).HasConversion<string>().HasMaxLength(20);
             e.HasIndex(u => u.Email).IsUnique();
-            e.HasIndex(u => u.RegistrationNo).IsUnique().HasFilter("[RegistrationNo] IS NOT NULL");
+            // SQL Server needs the filter to allow many NULL registration numbers;
+            // SQLite already treats NULLs as distinct in a unique index.
+            if (Database.IsSqlServer())
+            {
+                e.HasIndex(u => u.RegistrationNo).IsUnique().HasFilter("[RegistrationNo] IS NOT NULL");
+            }
+            else
+            {
+                e.HasIndex(u => u.RegistrationNo).IsUnique();
+            }
             e.HasOne(u => u.Department).WithMany(d => d.Staff)
                 .HasForeignKey(u => u.DepartmentId).OnDelete(DeleteBehavior.Restrict);
         });
