@@ -3,3 +3,9 @@ obj/
 node_modules/
 .vs/
 *.user
+
+# Local SQLite database (see README: "Run with SQLite")
+*.db
+*.db-shm
+*.db-wal
+App_Data/
