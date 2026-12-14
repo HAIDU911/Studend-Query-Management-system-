@@ -86,8 +86,9 @@ public class AccountController : Controller
     [HttpPost, AllowAnonymous, ValidateAntiForgeryToken]
     public async Task<IActionResult> Register(RegisterViewModel model)
     {
-        var email = model.Email.Trim().ToLowerInvariant();
-        var regNo = model.RegistrationNo.Trim().ToUpperInvariant();
+        // Empty form fields bind as null, so trim defensively before validation runs.
+        var email = (model.Email ?? string.Empty).Trim().ToLowerInvariant();
+        var regNo = (model.RegistrationNo ?? string.Empty).Trim().ToUpperInvariant();
 
         if (await _db.Users.AnyAsync(u => u.Email == email))
         {
